@@ -1,6 +1,7 @@
 ---
 name: tdd
 description: 在 /implement 執行 tasks.md 中標有 `/tdd 紅燈`、`/tdd 綠燈` 或 `/tdd 重構` 的任務時，必須使用此 skill。
+disable-model-invocation: true
 ---
 
 # SOP

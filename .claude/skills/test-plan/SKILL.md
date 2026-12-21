@@ -1,6 +1,7 @@
 ---
 name: test-plan
 description: 在 /system-analysis 產出 plan.md 與 analysis/ 之後、/tasks 之前，要依 spec.md 與上游產出為各 User Story 規劃切片測試案例並產出 test-plan.md 時，必須使用此 skill。
+disable-model-invocation: true
 compatibility: Requires Python >=3.11 and uv
 ---
 

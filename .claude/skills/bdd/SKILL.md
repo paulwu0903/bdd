@@ -12,7 +12,7 @@ compatibility: Requires Python >=3.11 and uv
 3. DELEGATE 以 uv run 執行 `${CLAUDE_SKILL_DIR}/scripts/list_slices.py --feature-dir <端點目錄> --dsl-root <端點目錄> --scope <範疇> [--scope <範疇> ...]`，取得範疇內依 feature 順序排列的 slice（Example 或 Scenario Outline 的檔案、行號、Rule、標題、追溯 tag）與每個 slice 用到的 dsl.md 句型。
 4. READ 讀取 `specs/truth/techstack.md` 與 plan 目錄的 plan.md，取得該端點的 BDD 框架與程式碼根目錄。
 5. DELEGATE 以 uv run 執行 `${CLAUDE_SKILL_DIR}/scripts/detect_bdd_stack.py --project <該端程式碼根目錄> --features <端點目錄>`，取得框架（cucumber-js 或 playwright-bdd）、step 目錄、設定是否涵蓋端點目錄，以及產 snippet、dry-run、依 slice 標題執行（跑單一 slice 或跑範疇）、跑全套與列出未使用 step 的指令；偵測不到框架時向使用者確認是否依 techstack.md 安裝，確認後依該框架官方最新文件安裝再重跑本步；設定未涵蓋端點目錄時把它加進設定的 feature 路徑（保留既有路徑，依 script 的 notes 一併調整相關設定）再重跑本步；之後執行 dry-run 確認沒有 ambiguous 步驟，有則停止，列出 ambiguous 的步驟與各自所屬的 feature 與 dsl.md 並交還 /dsl-refine。
-6. READ 讀取 slice 用到的 dsl.md 句型列與附錄共通規則、該端既有的 step definition、World 或 fixture、driver 與相關領域程式碼，並讀取各階段共用的規範：`rules/上游缺口-規範.md`（遇到缺口時停止並交還上游的判準）、`rules/Failure-分類規範.md`（red 與 green 判定紅燈類別）、`rules/Step-實作規範.md`（red 撰寫與 refactor 整理 step）；階段為 red 進入 Phase 2，green 進入 Phase 3，refactor 進入 Phase 4，realign 進入 Phase 5。
+6. READ 讀取 slice 用到的 dsl.md 句型列與附錄共通規則、該端既有的 step definition、World 或 fixture、driver 與相關領域程式碼；階段為 green 或 refactor 時，另讀範疇 slice 打到的 operation 或 message 在 `specs/truth/contracts/` 的定義（含錯誤回應），以及第 4 步 techstack.md 中該端的套件列；並讀取各階段共用的規範：`rules/上游缺口-規範.md`（遇到缺口時停止並交還上游的判準）、`rules/Failure-分類規範.md`（red 與 green 判定紅燈類別）、`rules/Step-實作規範.md`（red 撰寫與 refactor 整理 step）；階段為 red 進入 Phase 2，green 進入 Phase 3，refactor 進入 Phase 4，realign 進入 Phase 5。
 
 ## Phase 2 -- 紅燈（red）
 1. DELEGATE 以產 snippet 的指令對範疇執行，取得尚未定義的步驟與其 snippet。
@@ -22,9 +22,9 @@ compatibility: Requires Python >=3.11 and uv
 
 ## Phase 3 -- 綠燈（green）
 1. DELEGATE 以跑範疇的指令執行全部 slice；還有未定義的步驟時停止，請使用者先執行 /bdd red；否則依 feature 順序取第一個紅燈 slice，依已讀的失敗分類確認紅燈落在本端產品，測試端問題先修正，紅燈為他端未實作時停止並回報缺的端點與操作、建議先對該端點執行 /bdd，遇到已讀的上游缺口判準所定義的缺口時停止並交還 /dsl-refine。
-2. WRITE 依 `rules/綠燈-規範.md` 寫出剛好讓當前 slice 通過的最少產品碼，重跑當前 slice，重複到綠燈。
+2. WRITE 依 `rules/綠燈-規範.md` 寫出剛好讓當前 slice 通過的最少產品碼，並補上該 slice 所打 operation 在契約中不可省略的檢查，重跑當前 slice，重複到綠燈；需要 techstack.md 以外的套件時停止，依同一份規範交還 /technical-research。
 3. DELEGATE 以跑範疇的指令確認已綠的 slice 都仍通過；有退步即回第 2 步修正產品碼；範疇內還有紅燈 slice 則回第 1 步，slice 之間不停下，全部綠燈後進入下一步。
-4. WRITE 向使用者回報每個 slice 的結果，以及新增或修改的產品碼。
+4. WRITE 向使用者回報每個 slice 的結果、新增或修改的產品碼，以及依契約實作、未被任何 Example 驗到的檢查。
 
 ## Phase 4 -- 重構（refactor）
 1. DELEGATE 以跑範疇的指令執行，確認範疇全綠；有紅燈時停止，請使用者先執行 /bdd green。

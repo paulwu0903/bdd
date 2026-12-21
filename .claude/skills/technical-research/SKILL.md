@@ -22,6 +22,7 @@ metadata:
 1. THINK 依 `rules/釐清-規範.md` 判定要向使用者提問的決策與查證後發現 spec 需修訂之處，逐題附上選項與權衡比較提問；未獲回答前停止，不寫 research.md；沒有要問的則直接進入 Phase 4。
 2. DELEGATE 使用者同意修訂 spec 時，交給 clarify-over-specs 執行回寫模式，傳入 spec.md 路徑與每項修訂（修訂內容、使用者拍板日期、出處為對應的研究題目），取得 spec.md 改動的條目與 requirements 段的異動列數；回寫模式交回高影響或超出宣告範圍的項目時，向使用者確認後再委派，未獲回答前停止。
 3. WRITE 有修訂時依 `rules/spec修訂-規範.md` 比對 acceptance feature 檔，向使用者回報受修訂影響的情境。
+4. DELEGATE 第 3 步回報有缺口或衝突時，交給 spec-by-example 以補齊模式更新 `features/acceptance/`，傳入 spec.md 路徑與第 3 步的缺口與衝突清單，取得修改的 feature 檔與 Journey；回報「修訂未影響任何 acceptance 情境」時略過。
 
 ## Phase 4 -- 寫入並回檢 research.md
 1. DELEGATE 以 uv run 執行 constitution skill 的 `affected.py`（位於 `.claude/skills/constitution` 的 scripts 目錄）`--root .claude/constitution --repo <repository root> --file <spec.md 同目錄>/research.md --file specs/truth/techstack.md`，取得適用於 research.md 與 techstack.md 的憲法檔清單。

@@ -1,6 +1,7 @@
 ---
 name: bdd-set
 description: 要根據一份需求先產生 Gherkin、經使用者 review 通過後，再對每個測試情境逐一以測試驅動開發實作到全部通過時，必須使用此 skill。
+disable-model-invocation: true
 compatibility: Requires Python >=3.11 and uv
 ---
 

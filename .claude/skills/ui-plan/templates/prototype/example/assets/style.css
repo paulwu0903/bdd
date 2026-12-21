@@ -1,22 +1,37 @@
-/* BLOCK SHOP: blocky pixel inventory theme */
+/* design-tokens:start (generated from DESIGN.md by design_tokens_css.py; do not edit) */
 :root {
-  --grass: #5DA130;
+  --primary: #5DA130;
+  --grass: var(--primary);
   --grass-hi: #7CC04B;
   --grass-lo: #3F7A1D;
   --dirt: #8B5A2B;
   --dirt-lo: #6B4420;
   --stone: #7F7F7F;
   --slot: #C6C6C6;
+  --cell: #D4D4D4;
   --ink: #1E1E1E;
+  --muted: #4A4A4A;
   --redstone: #C0392B;
   --gold: #F2C230;
-  --muted: #4A4A4A;
-  --cell: #D4D4D4;
+  --on-primary: #FFFFFF;
   --font-px: "Press Start 2P", "Noto Sans TC", ui-monospace, monospace;
+  --text-px: 14px;
   --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --text-body: 16px;
   --font-num: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
-  --bevel: inset 3px 3px 0 #FFFFFF, inset -3px -3px 0 #555555;
-  --sunken: inset 2px 2px 0 #373737, inset -2px -2px 0 #FFFFFF;
+  --text-num: 16px;
+  --radius-none: 0px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+}
+/* design-tokens:end */
+
+/* BLOCK SHOP: blocky pixel inventory theme */
+:root {
+  --bevel: inset 3px 3px 0 var(--on-primary), inset -3px -3px 0 #555555;
+  --sunken: inset 2px 2px 0 #373737, inset -2px -2px 0 var(--on-primary);
   color-scheme: light;
 }
 

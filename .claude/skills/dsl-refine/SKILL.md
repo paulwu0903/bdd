@@ -8,9 +8,10 @@ compatibility: Requires Python >=3.11 and uv
 
 ## Phase 1 -- 確認輸入與驗收標準
 1. READ 讀取使用者指定的 plan 目錄 `specs/plans/<NNN>-<專案名>/` 下 `features/acceptance/` 的全部 feature 檔、plan.md 的「系統介面的盤點」、spec.md 的「既有需求異動」，以及 truth-delta.md 的 requirements、contracts、data、features 四段；缺少 acceptance、plan.md 或 truth-delta.md 時，請使用者先執行 /spec-by-example、/system-analysis 或 /specify，未補齊前停止。
-2. DELEGATE acceptance 仍有 `[NEEDS CLARIFICATION]` 標籤時，交給 clarify skill，依主題檔名順序、檔內標籤出現順序逐題向使用者澄清，以標籤中的暫定答案為推薦選項；標籤超過 5 個時分多個 clarify session；沒有標籤則略過第 2 至 4 步。
+2. DELEGATE acceptance 仍有 `[NEEDS CLARIFICATION]` 標籤時，交給 clarify skill，依主題檔名順序、檔內標籤出現順序逐題向使用者澄清，以標籤中的暫定答案為推薦選項；標籤超過 5 個時分多個 clarify session；沒有標籤則略過第 2 至 5 步。
 3. WRITE 依使用者的回答修改 acceptance 對應的步驟與數字，再依 spec-by-example skill 的 `澄清標籤-規範.md`（位於 `.claude/skills/spec-by-example` 的 rules 目錄）Rule 6 把已解決的標籤改寫成已澄清標籤並留在原位。
-4. DELEGATE 以 uv run 執行 spec-by-example skill 的 `check_acceptance.py`（位於 `.claude/skills/spec-by-example` 的 scripts 目錄）`--dir <acceptance 目錄>`，有違規即修正後重跑。
+4. DELEGATE 回答補充或改變了 spec.md 的條目（含既有需求異動與現行需求）時，交給 clarify-over-specs 執行回寫模式，傳入 spec.md 路徑與每項修訂（修訂內容、使用者拍板日期、出處為 feature 檔與澄清標籤的問題），取得 spec.md 改動的區塊與 requirements 段的異動列數；回寫模式交回高影響或超出宣告範圍的項目時，向使用者確認後再委派，未獲回答前停止。
+5. DELEGATE 以 uv run 執行 spec-by-example skill 的 `check_acceptance.py`（位於 `.claude/skills/spec-by-example` 的 scripts 目錄）`--dir <acceptance 目錄>`，有違規即修正後重跑。
 
 ## Phase 2 -- 切出檢查點、補充規格並分配職責
 1. DELEGATE 以 uv run 執行 `${CLAUDE_SKILL_DIR}/scripts/list_checkpoints.py --dir <acceptance 目錄>`，取得每個檢查點帶 plan 前綴的追溯鍵（`@ac:<NNN>/<主題>:<J>-<C>`）、前置步驟、受測的 When 段與 Then 段。

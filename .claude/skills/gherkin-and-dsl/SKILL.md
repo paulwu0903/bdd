@@ -1,6 +1,6 @@
 ---
 name: gherkin-and-dsl
-description: 要撰寫或檢查 `specs/truth/features/<端點>/<模組>/` 下端點（如前端、後端）的 Gherkin feature 檔與 dsl.md 是否合乎可落地到 step definition 的標準（含模組歸屬、句型只定義一次與追溯 tag 的 plan 前綴）時，必須使用此 skill。
+description: 要檢查（把關，不修改檔案；撰寫由 /dsl-refine 負責）`specs/truth/features/<端點>/<模組>/` 下端點（如前端、後端）的 Gherkin feature 檔與 dsl.md 是否合乎可落地到 step definition 的標準（含模組歸屬、句型只定義一次與追溯 tag 的 plan 前綴）時，必須使用此 skill。
 compatibility: Requires Python >=3.11 and uv
 ---
 

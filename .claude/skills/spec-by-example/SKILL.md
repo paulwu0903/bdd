@@ -1,6 +1,6 @@
 ---
 name: spec-by-example
-description: 在 /clarify-over-specs 之後，要讓 PM 以 Gherkin 為 plan 的 spec.md 定義總驗收標準（Journey 型的系統流程，含既有需求異動中 PM 看得到的修改），產出或就地補齊 `specs/plans/<NNN>-<專案名>/features/acceptance/` 底下的 feature 檔與待澄清事項時，必須使用此 skill。
+description: 在 /clarify-over-specs 之後，要讓 PM 以 Gherkin 為 plan 的 spec.md 定義總驗收標準（Journey 型的系統流程，含既有需求異動中 PM 看得到的修改），產出或就地補齊 `specs/plans/<NNN>-<專案名>/features/acceptance/` 底下的 feature 檔與待澄清事項時（含 /technical-research 修訂 spec 後委派補齊），必須使用此 skill。
 compatibility: Requires Python >=3.11 and uv
 ---
 
@@ -23,7 +23,7 @@ compatibility: Requires Python >=3.11 and uv
 2. DELEGATE 以 uv run 執行 constitution skill 的 `affected.py`（位於 `.claude/skills/constitution` 的 scripts 目錄）`--root .claude/constitution --repo <repository root> --file <每個驗收 feature 檔路徑> [--file …] --check`，取得憲法 script 驗證的違規與需逐條自檢的 Rule；有違規即修正後重跑，逐條自檢列出的 Rule 並修正。
 
 ## Phase 4 -- 澄清
-1. DELEGATE 交給 clarify skill，依 Phase 1 第 2 步定出的主題順序（demo 順序）逐檔、檔內依澄清標籤的出現順序逐題向使用者澄清，並以標籤中的暫定答案作為推薦選項。
+1. DELEGATE 交給 clarify skill，依 Phase 1 第 2 步定出的主題順序（demo 順序）逐檔、檔內依澄清標籤的出現順序逐題向使用者澄清，並以標籤中的暫定答案作為推薦選項；待澄清標籤超過 5 個時，依同樣順序每 5 個分成一個 clarify session，前一個 session 的回答處理完（第 2、3 步）再開下一個。
 2. WRITE 依使用者的回答修改對應的 Background（有的話）、Example 與檢查點數字，再把已解決的標籤改寫成 `# [CLARIFIED: <問題>？→「<定案答案>」]` 並留在原位（不刪除），再執行 Phase 3 全部步驟。
 3. DELEGATE 回答補充或改變了 spec.md 的條目（含既有需求異動與現行需求）時，交給 clarify-over-specs 執行回寫模式，傳入 spec.md 路徑與每項修訂（修訂內容、使用者拍板日期、出處為 feature 檔與澄清標籤的問題），取得 spec.md 改動的區塊與 requirements 段的異動列數；回寫模式交回高影響或超出宣告範圍的項目時，向使用者確認後再委派，未獲回答前停止。
 4. WRITE 向使用者回報產出路徑、主題數與 Journey 數、套用的憲法檔與被覆寫的內建 Rule、仍未解決的澄清事項（仍為待澄清標籤者）、既有需求異動中 MODIFY 的涵蓋處（主題與 Journey）、未寫成 Journey 的 DELETE、回寫 spec.md 的條目，以及未寫成 Journey 的規格需求（受每主題 Journey 上限擠掉的 FR 與 Edge Cases、量測型 NFR 與 Success Criteria，之後由 /dsl-refine 補成端點測試或列為純量測需求）。

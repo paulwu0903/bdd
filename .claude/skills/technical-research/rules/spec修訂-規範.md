@@ -62,7 +62,7 @@ FR-002 → Example「組合符號疊加的訊息照常送出」→ 缺口
 
 # Rule 4 - 回報每一項的條目、位置、類型與補齊方式 [MUST]
 - 每一項寫出：spec 條目編號、feature 檔名與 Example 名稱（缺口沒有對應的 Example 時寫「無對應 Example」）、類型（缺口 / 衝突）。
-- 回報的最後提醒：進入下一個 skill 前，先以 `/spec-by-example` 補齊或修正這些情境。
+- 回報的最後說明：這些情境接著交給 `/spec-by-example` 以補齊模式補齊或修正。
 - 比對後沒有任何受影響的情境時，明確回報「修訂未影響任何 acceptance 情境」，不省略回報。
 
 ## Good Example
@@ -74,7 +74,7 @@ FR-002 → Example「組合符號疊加的訊息照常送出」→ 缺口
 | FR-002 | 訊息內容與發言頻率.feature / 無對應 Example | 缺口 |
 | FR-006 | 聊天紀錄的範圍與保留.feature / 阿明猜中獲勝，結果畫面唯讀保留本局聊天紀錄… | 缺口 |
 
-進入 /system-analysis 前，請先以 /spec-by-example 補齊上述情境。
+上述情境接著交給 /spec-by-example 以補齊模式補齊。
 ```
 
 ## Bad Example
@@ -86,13 +86,13 @@ spec 有修訂，acceptance 可能需要更新。
 
 # Rule 5 - 不直接修改 acceptance feature 檔 [MUST]
 - 缺口與衝突只回報，不在本 skill 中新增、修改或刪除 `features/acceptance/` 下的任何檔案。
-- 補齊與修正交給 `/spec-by-example`，由它依自己的規範產出情境。
+- 補齊與修正委派 `/spec-by-example` 的補齊模式，由它依自己的規範產出情境。
 
 ## Good Example
 - 只回報並指向 `/spec-by-example`，feature 檔維持原狀。
 
 ```
-FR-002 缺口已回報；features/acceptance/ 未變更，待 /spec-by-example 補齊。
+FR-002 缺口已回報；本 skill 未變更 features/acceptance/，交由 /spec-by-example 補齊模式補齊。
 ```
 
 ## Bad Example

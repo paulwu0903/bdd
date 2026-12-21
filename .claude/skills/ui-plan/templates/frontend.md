@@ -14,16 +14,10 @@
 
 ## 視覺風格
 
-- 風格：{{visual style or 沿用現行樣式 token 檔}}
-- 色彩：
-
-| Token | 色碼 | 用途 |
-|---|---|---|
-| `{{color token}}` | `{{color hex}}` | {{color usage}} |
-
-- 字型：{{fonts}}
-- 元件：
-    - {{component style}}
+- 風格：{{visual style summary or 沿用現行樣式 token 檔}}
+- 設計系統：`DESIGN.md`（色彩、字型、圓角、間距與元件 token）
+- 參考：{{reference DESIGN.md URL or 無（沿用現行）}}
+- 字型載入：{{font loading approach}}
 
 ## 本次異動的既有畫面
 

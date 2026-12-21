@@ -1,6 +1,6 @@
 ---
 name: clarify-over-specs
-description: 在 /specify 產出 spec.md 之後、進入 /spec-by-example 之前，要對該 spec.md 做結構化需求澄清（含與 `specs/truth/requirements.md` 現行需求的一致性），把使用者拍板的答案回寫 spec.md 並同步 truth 的現行需求時，必須使用此 skill；/spec-by-example、/technical-research 要把使用者已拍板的需求修訂寫回 spec.md 時，也必須以回寫模式委派此 skill。
+description: 在 /specify 產出 spec.md 之後、進入 /spec-by-example 之前，要對該 spec.md 做結構化需求澄清（含與 `specs/truth/requirements.md` 現行需求的一致性），把使用者拍板的答案回寫 spec.md 並同步 truth 的現行需求時，必須使用此 skill；/spec-by-example、/technical-research、/dsl-refine 要把使用者已拍板的需求修訂寫回 spec.md 時，也必須以回寫模式委派此 skill。
 license: MIT
 metadata:
   derived-from: github/spec-kit v1.2.2 templates/commands/clarify.md (MIT, Copyright GitHub, Inc.)
@@ -11,7 +11,7 @@ metadata:
 # SOP
 
 ## Phase 1 -- 確認模式與讀取
-1. READ 讀取使用者或呼叫者指定的 `specs/plans/<NNN>-<專案名>/spec.md`、`specs/truth/requirements.md` 全文與同目錄 truth-delta.md 的 requirements 段；未指定路徑則詢問使用者，spec.md 不存在則請使用者先執行 /specify，不自行建立；由 /spec-by-example 或 /technical-research 傳入已拍板的修訂（每項含修訂內容、使用者拍板日期與出處）時為回寫模式，一併讀取這些修訂。
+1. READ 讀取使用者或呼叫者指定的 `specs/plans/<NNN>-<專案名>/spec.md`、`specs/truth/requirements.md` 全文與同目錄 truth-delta.md 的 requirements 段；未指定路徑則詢問使用者，spec.md 不存在則請使用者先執行 /specify，不自行建立；由 /spec-by-example、/technical-research 或 /dsl-refine 傳入已拍板的修訂（每項含修訂內容、使用者拍板日期與出處）時為回寫模式，一併讀取這些修訂。
 2. THINK 回寫模式略過 Phase 2 與 Phase 3，以呼叫者傳入的修訂作為本輪拍板結果，直接進入 Phase 4；否則為一般模式，進入 Phase 2。
 
 ## Phase 2 -- 盤點覆蓋
