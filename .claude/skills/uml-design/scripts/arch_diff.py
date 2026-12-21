@@ -26,7 +26,7 @@ Exit codes: 0 compared (changes are data); 2 bad arguments, unreadable file or u
 
 Usage:
     uv run scripts/arch_diff.py --puml <dir>/04-design-class.puml --base-ref <commit> --clean-out <dir>/04-design-class.clean.puml
-    uv run scripts/arch_diff.py --puml <dir>/01-intuitive-class.puml --base-file specs/truth/architecture/design-class.puml --clean-out <dir>/01-intuitive-class.clean.puml
+    uv run scripts/arch_diff.py --puml <dir>/01-intuitive-class.puml --base-file specs/truth/architecture/backend/design-class.puml --clean-out <dir>/01-intuitive-class.clean.puml
 """
 import argparse
 import json
@@ -75,7 +75,7 @@ def _require(*modules: str) -> None:
     sys.exit(1)
 
 
-DEFAULT_BASE_PATH = "specs/truth/architecture/design-class.puml"
+DEFAULT_BASE_PATH = "specs/truth/architecture/backend/design-class.puml"
 MARK = {"added": ("新增", "Green", "bold"), "modified": ("修改", "DarkOrange", "bold"), "removed": ("刪除", "Red", "dashed")}
 LEGEND_BEGIN = "' arch_diff:legend-begin"
 LEGEND_END = "' arch_diff:legend-end"

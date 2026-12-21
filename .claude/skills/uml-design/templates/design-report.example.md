@@ -81,7 +81,23 @@ Role 承擔所有戰鬥行為；技能種類以 if-else 留在 `Role.executeActi
 |---|---|---|---|
 | 新增 | class | 全部 14 個 class | 首次設計，沒有現行架構可比對，01 與 04 不標示異動 |
 
-## 9. 各 class 職責與方法行為
+## 9. 契約缺口
+
+| operationId | 缺少的內容 | 需求依據 |
+|---|---|---|
+| 無契約 | 無 | 需求來源為對話中的需求描述，沒有契約可比對 |
+
+## 10. 需保存的狀態
+
+| 狀態 | 型別與值域 | 需求依據 |
+|---|---|---|
+| Role.hp | int | 角色血量跨回合累計扣減，hp ≤ 0 即死亡 |
+| Role.mp | int | 施放技能扣 MP，下一回合能否施放取決於剩餘 MP |
+| Role.state | State：Normal／Petrochemical／Poisoned／Cheerup | 狀態決定下一回合的行動與傷害 |
+| State.round | int，0..3 | 非正常狀態持續 3 回合 |
+| AI.seed | int | 每次選擇後 seed 加一，下一次選擇依賴它 |
+
+## 11. 各 class 職責與方法行為
 
 ### 類別總覽
 
@@ -322,7 +338,7 @@ Role 承擔所有戰鬥行為；技能種類以 if-else 留在 `Role.executeActi
   for (target in targets) target.hp -= 50
   ```
 
-## 10. 組裝方式
+## 12. 組裝方式
 
 ```
 hero = new Hero(500, 200, 100, [new BasicAttack(), new WaterBall(), new Fireball()])

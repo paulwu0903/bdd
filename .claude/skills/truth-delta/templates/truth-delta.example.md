@@ -53,11 +53,11 @@
 
 | 動作 | 部位 | 摘要 | 原因 |
 |---|---|---|---|
-| ADD | `design-class.puml › GiftRule` | 贈品規則判斷訂單是否達門檻並決定加贈內容 | 004/FR-001 |
-| ADD | `design-class.puml › GiftPolicy` | 門檻判斷抽成可抽換的介面，日後可加入其他滿額規則而不必改結帳流程 | design.md P1 策略模式 |
-| MODIFY | `design-class.puml › Order` | 只持有商品明細 → 同時持有商品與贈品明細 | spec.md 既有需求異動 #1 |
-| DELETE | `design-class.puml › GiftCancellation` | 不再由會員自行取消贈品 | clarify 2026-11-06：移除取消贈品 |
-| ADD | `design-class.puml › GiftPolicy <\|.. GiftRule` | 贈品規則成為一種滿額規則 | 連帶：design-class.puml › GiftPolicy |
+| ADD | `backend/design-class.puml › GiftRule` | 贈品規則判斷訂單是否達門檻並決定加贈內容 | 004/FR-001 |
+| ADD | `backend/design-class.puml › GiftPolicy` | 門檻判斷抽成可抽換的介面，日後可加入其他滿額規則而不必改結帳流程 | design.md P1 策略模式 |
+| MODIFY | `backend/design-class.puml › Order` | 只持有商品明細 → 同時持有商品與贈品明細 | spec.md 既有需求異動 #1 |
+| DELETE | `backend/design-class.puml › GiftCancellation` | 不再由會員自行取消贈品 | clarify 2026-11-06：移除取消贈品 |
+| ADD | `backend/design-class.puml › GiftPolicy <\|.. GiftRule` | 贈品規則成為一種滿額規則 | 連帶：backend/design-class.puml › GiftPolicy |
 
 ## 待和解
 
