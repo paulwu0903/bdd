@@ -1,0 +1,140 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam noteBackgroundColor #FFCCCC
+
+package "battle" {
+  class RPG {
+    - t1 : Role[]
+    - t2 : Role[]
+    + start() : void
+  }
+  note top of RPG
+    遊戲主流程：兩軍輪流行動，直到其中一軍全滅。
+    每回合依序結算狀態、選擇行動、執行行動。
+  end note
+  note as RPG_start
+    <code>
+    while (!isGameOver()) {
+      for (role in t1 + t2) {
+        role.settleEffect()
+        if (role.isDead()) continue
+        action = role.selectAction(index)
+        role.executeAction(action, targets)
+      }
+    }
+    </code>
+  end note
+  RPG::start .. RPG_start
+  RPG_start -[hidden]- RPG
+}
+package "character" {
+  class Role {
+    - hp : int
+    - mp : int
+    - str : int
+    - skills : string[]
+    + executeAction(action : string, targets : Role[]) : void
+    + settleEffect() : void
+    + isDead() : boolean
+  }
+  class Hero {
+    + selectAction(index : int) : string
+  }
+  class AI {
+    - seed : int
+    + selectAction(index : int) : string
+  }
+  class State {
+    - round : int
+    - type : StateType
+    + countDown() : void
+  }
+  enum StateType {
+    Normal
+    Petrochemical
+    Poisoned
+    Cheerup
+  }
+  note top of Role
+    戰鬥中的角色，持有 HP、MP、STR 與技能清單。
+    HP 歸零即死亡；施放技能前須有足夠 MP。
+  end note
+  note top of Hero
+    由玩家操作的角色。
+    行動由玩家輸入的索引決定。
+  end note
+  note top of AI
+    由電腦操作的角色。
+    以 seed 決定行動，每次選擇後 seed 加一。
+  end note
+  note top of State
+    角色目前的狀態，決定每回合結算與能否行動。
+    非正常狀態持續 3 回合，結束後回到正常。
+  end note
+  note top of StateType
+    角色可能處於的狀態種類。
+    石化：無法行動；中毒：每回合扣 30 hp；鼓舞：攻擊額外造成 50 hp 傷害。
+  end note
+  note as Role_executeAction
+    <code>
+    if (action == BasicAttack) {
+      if (執行者是鼓舞狀態) targets[0].hp -= (str + 50)
+      else targets[0].hp -= str
+    } else if (action == WaterBall) {
+      mp -= 50
+      targets[0].hp -= 120
+    } else if (action == Fireball) {
+      mp -= 50
+      for (target in targets) target.hp -= 50
+    }
+    </code>
+  end note
+  Role::executeAction .. Role_executeAction
+  Role_executeAction -[hidden]- Role
+  note as Role_settleEffect
+    <code>
+    if (state.type == Petrochemical) skip 本回合行動
+    else if (state.type == Poisoned) hp -= 30
+    else do nothing
+    </code>
+  end note
+  Role::settleEffect .. Role_settleEffect
+  Role_settleEffect -[hidden]- Role
+  note as Hero_selectAction
+    <code>
+    if (index == 0) return BasicAttack
+    else return skills[index - 1]
+    </code>
+  end note
+  Hero::selectAction .. Hero_selectAction
+  Hero_selectAction -[hidden]- Hero
+  note as AI_selectAction
+    <code>
+    selected = seed % 行動數量
+    seed++
+    if (selected == 0) return BasicAttack
+    else return skills[selected - 1]
+    </code>
+  end note
+  AI::selectAction .. AI_selectAction
+  AI_selectAction -[hidden]- AI
+  note as State_countDown
+    <code>
+    round -= 1
+    if (round == 0) type = Normal
+    </code>
+  end note
+  State::countDown .. State_countDown
+  State_countDown -[hidden]- State
+  note as Role_isDead
+    return hp <= 0
+  end note
+  Role::isDead .. Role_isDead
+  Role_isDead -[hidden]- Role
+}
+
+RPG "1" o-- "0..*" Role : t1
+Role "1" *-- "1" State : state
+Role <|-- Hero
+Role <|-- AI
+@enduml

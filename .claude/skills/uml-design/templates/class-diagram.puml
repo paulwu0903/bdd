@@ -1,0 +1,36 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam noteBackgroundColor #FFCCCC
+
+package "{{packageName}}" {
+  class {{ClassName}} {
+    {{visibility}} {{attributeName}} : {{AttributeType}}
+    {{visibility}} {{methodName}}({{paramName}} : {{ParamType}}) : {{ReturnType}}
+  }
+  enum {{EnumName}} {
+    {{EnumValue}}
+  }
+
+  note top of {{ClassName}}
+    {{responsibility}}
+    {{constraint}}
+  end note
+
+  note as {{ClassName}}_{{methodName}}
+    <code>
+    {{pseudocode}}
+    </code>
+  end note
+  {{ClassName}}::{{methodName}} .. {{ClassName}}_{{methodName}}
+  {{ClassName}}_{{methodName}} -[hidden]- {{ClassName}}
+
+  note as {{ClassName}}_{{methodName}}
+    {{expression}}
+  end note
+  {{ClassName}}::{{methodName}} .. {{ClassName}}_{{methodName}}
+  {{ClassName}}_{{methodName}} -[hidden]- {{ClassName}}
+}
+
+{{ClassA}} "{{multiplicityA}}" {{relationArrow}} "{{multiplicityB}}" {{ClassB}} : {{roleName}}
+{{ParentClass}} <|-- {{ChildClass}}
+@enduml

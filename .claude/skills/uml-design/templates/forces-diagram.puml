@@ -1,0 +1,20 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam noteBackgroundColor #FFCCCC
+
+{{01-intuitive-class.puml 中 skinparam 之後、@enduml 之前的全部內容}}
+
+package "{{Force 指向的 class 所在 package}}" {
+  note as {{ForceId}} #FFFF99
+    <b>{{ForceId}} {{Force 名稱（形式）}}</b>
+    {{填好的關鍵句型，或此圖中的具體原因}}
+  end note
+  {{ForceId}} -[#Red,bold]-> {{出問題的 class 或方法 note 別名}}
+  note as {{ProblemId}} #99CCFF
+    <b>{{ProblemId}}</b>：{{模式卡的 Problem 敘述，或未形成 Problem 的原因}}
+    Forces：{{組成的 ForceId 清單}}
+    → {{模式名稱（English），或不套用}}
+  end note
+  {{ProblemId}} -[hidden]- {{第一個組成的 ForceId}}
+}
+@enduml

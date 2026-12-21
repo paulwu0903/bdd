@@ -1,0 +1,307 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam noteBackgroundColor #FFCCCC
+
+package "battle" {
+  class Main {
+    + main() : void
+  }
+  class RPG {
+    - t1 : Role[]
+    - t2 : Role[]
+    + <<create>> RPG(t1 : Role[], t2 : Role[])
+    + start() : void
+  }
+  note top of Main
+    程式入口（composition root）：建立角色、技能與初始狀態並注入。
+  end note
+  note top of RPG
+    遊戲主流程：兩軍輪流行動，直到其中一軍全滅。
+    每回合依序結算狀態、選擇行動、執行行動。
+  end note
+  note as Main_main
+    <code>
+    hero = new Hero(500, 200, 100, [new BasicAttack(), new WaterBall(), new Fireball()])
+    ai = new AI(300, 100, 80, [new BasicAttack(), new Fireball()])
+    new RPG([hero], [ai]).start()
+    </code>
+  end note
+  Main::main .. Main_main
+  Main_main -[hidden]- Main
+  note as RPG_RPG
+    <code>
+    this.t1 = t1
+    this.t2 = t2
+    </code>
+  end note
+  RPG::RPG .. RPG_RPG
+  RPG_RPG -[hidden]- RPG
+  note as RPG_start
+    <code>
+    while (!isGameOver()) {
+      for (role in t1 + t2) {
+        role.settleEffect()
+        if (role.isDead()) continue
+        action = role.selectAction(index)
+        role.executeAction(action, targets)
+      }
+    }
+    </code>
+  end note
+  RPG::start .. RPG_start
+  RPG_start -[hidden]- RPG
+}
+package "character" {
+  class Role #FFFFCC {
+    - hp : int
+    - mp : int
+    - str : int
+    - skills : Skill[]
+    - state : State
+    + <<create>> Role(hp : int, mp : int, str : int, skills : Skill[])
+    + executeAction(skill : Skill, targets : Role[]) : void
+    + settleEffect() : void
+    + enterState(state : State) : void
+    + attackPower() : int
+    + isDead() : boolean
+  }
+  interface Skill #DDF4FF {
+    + perform(caster : Role, targets : Role[]) : void
+  }
+  abstract class State #DDF4FF {
+    # round : int
+    + enterState() : void
+    + settle(role : Role) : void
+    + executeAction(role : Role, skill : Skill, targets : Role[]) : void
+    + attackPower(role : Role) : int
+  }
+  class Normal #DDFFDD {
+    + enterState() : void
+    + settle(role : Role) : void
+  }
+  class Petrochemical #DDFFDD {
+    + executeAction(role : Role, skill : Skill, targets : Role[]) : void
+  }
+  class Poisoned #DDFFDD {
+    + settle(role : Role) : void
+  }
+  class Cheerup #DDFFDD {
+    + attackPower(role : Role) : int
+  }
+  class Hero {
+    + selectAction(index : int) : Skill
+  }
+  class AI {
+    - seed : int
+    + selectAction(index : int) : Skill
+  }
+  note top of Role
+    戰鬥中的角色，持有 HP、MP、STR、技能與目前狀態。
+    技能的效果委派給 Skill，隨狀態變化的行為委派給 State。
+  end note
+  note top of Skill
+    一種技能的效果；新增技能只需新增實作。
+  end note
+  note top of State
+    角色目前的狀態；預設行為為一般狀態的行為，非正常狀態持續 3 回合。
+  end note
+  note top of Normal
+    正常狀態：不倒數。
+  end note
+  note top of Petrochemical
+    石化：本回合無法行動。
+  end note
+  note top of Poisoned
+    中毒：每回合扣 30 hp。
+  end note
+  note top of Cheerup
+    鼓舞：普通攻擊額外造成 50 hp 傷害。
+  end note
+  note top of Hero
+    由玩家操作的角色。
+    行動由玩家輸入的索引決定。
+  end note
+  note top of AI
+    由電腦操作的角色。
+    以 seed 決定行動，每次選擇後 seed 加一。
+  end note
+  note as Role_Role
+    <code>
+    this.state = new Normal()
+    </code>
+  end note
+  Role::Role .. Role_Role
+  Role_Role -[hidden]- Role
+  note as Role_executeAction
+    <code>
+    state.executeAction(this, skill, targets)
+    </code>
+  end note
+  Role::executeAction .. Role_executeAction
+  Role_executeAction -[hidden]- Role
+  note as Role_settleEffect
+    <code>
+    state.settle(this)
+    </code>
+  end note
+  Role::settleEffect .. Role_settleEffect
+  Role_settleEffect -[hidden]- Role
+  note as Role_enterState
+    <code>
+    this.state = state
+    this.state.enterState()
+    </code>
+  end note
+  Role::enterState .. Role_enterState
+  Role_enterState -[hidden]- Role
+  note as Role_attackPower
+    <code>
+    return state.attackPower(this)
+    </code>
+  end note
+  Role::attackPower .. Role_attackPower
+  Role_attackPower -[hidden]- Role
+  note as Role_isDead
+    return hp <= 0
+  end note
+  Role::isDead .. Role_isDead
+  Role_isDead -[hidden]- Role
+  note as State_enterState
+    <code>
+    round = 3
+    </code>
+  end note
+  State::enterState .. State_enterState
+  State_enterState -[hidden]- State
+  note as State_settle
+    <code>
+    round -= 1
+    if (round == 0) role.enterState(new Normal())
+    </code>
+  end note
+  State::settle .. State_settle
+  State_settle -[hidden]- State
+  note as State_executeAction
+    <code>
+    skill.perform(role, targets)
+    </code>
+  end note
+  State::executeAction .. State_executeAction
+  State_executeAction -[hidden]- State
+  note as State_attackPower
+    <code>
+    return role.str
+    </code>
+  end note
+  State::attackPower .. State_attackPower
+  State_attackPower -[hidden]- State
+  note as Normal_enterState
+    do nothing
+  end note
+  Normal::enterState .. Normal_enterState
+  Normal_enterState -[hidden]- Normal
+  note as Normal_settle
+    do nothing
+  end note
+  Normal::settle .. Normal_settle
+  Normal_settle -[hidden]- Normal
+  note as Petrochemical_executeAction
+    skip 本回合行動
+  end note
+  Petrochemical::executeAction .. Petrochemical_executeAction
+  Petrochemical_executeAction -[hidden]- Petrochemical
+  note as Poisoned_settle
+    <code>
+    role.hp -= 30
+    super.settle(role)
+    </code>
+  end note
+  Poisoned::settle .. Poisoned_settle
+  Poisoned_settle -[hidden]- Poisoned
+  note as Cheerup_attackPower
+    <code>
+    return role.str + 50
+    </code>
+  end note
+  Cheerup::attackPower .. Cheerup_attackPower
+  Cheerup_attackPower -[hidden]- Cheerup
+  note as Hero_selectAction
+    <code>
+    if (index == 0) return BasicAttack
+    else return skills[index - 1]
+    </code>
+  end note
+  Hero::selectAction .. Hero_selectAction
+  Hero_selectAction -[hidden]- Hero
+  note as AI_selectAction
+    <code>
+    selected = seed % 行動數量
+    seed++
+    if (selected == 0) return BasicAttack
+    else return skills[selected - 1]
+    </code>
+  end note
+  AI::selectAction .. AI_selectAction
+  AI_selectAction -[hidden]- AI
+}
+package "skill" {
+  class BasicAttack #DDFFDD {
+    + perform(caster : Role, targets : Role[]) : void
+  }
+  class WaterBall #DDFFDD {
+    + perform(caster : Role, targets : Role[]) : void
+  }
+  class Fireball #DDFFDD {
+    + perform(caster : Role, targets : Role[]) : void
+  }
+  note top of BasicAttack
+    普通攻擊：不耗 MP，傷害為攻擊者的攻擊力。
+  end note
+  note top of WaterBall
+    水球：耗 50 MP，對一名目標造成 120 hp 傷害。
+  end note
+  note top of Fireball
+    火球：耗 50 MP，對每名目標造成 50 hp 傷害。
+  end note
+  note as BasicAttack_perform
+    <code>
+    targets[0].hp -= caster.attackPower()
+    </code>
+  end note
+  BasicAttack::perform .. BasicAttack_perform
+  BasicAttack_perform -[hidden]- BasicAttack
+  note as WaterBall_perform
+    <code>
+    caster.mp -= 50
+    targets[0].hp -= 120
+    </code>
+  end note
+  WaterBall::perform .. WaterBall_perform
+  WaterBall_perform -[hidden]- WaterBall
+  note as Fireball_perform
+    <code>
+    caster.mp -= 50
+    for (target in targets) target.hp -= 50
+    </code>
+  end note
+  Fireball::perform .. Fireball_perform
+  Fireball_perform -[hidden]- Fireball
+}
+
+Main ..> RPG : <<create>>
+RPG "1" o-- "0..*" Role : t1
+Role "1" o-- "1..*" Skill : skills
+Role "1" o-- "1" State : state
+Role <|-- Hero
+Role <|-- AI
+State <|-- Normal
+State <|-- Petrochemical
+State <|-- Poisoned
+State <|-- Cheerup
+Skill <|.. BasicAttack
+Skill <|.. WaterBall
+Skill <|.. Fireball
+legend right
+  配色：<back:#FFFFCC> Context／Client </back>　<back:#DDF4FF> 抽象（interface／abstract） </back>　<back:#DDFFDD> 具體實作 </back>　<back:#EEEEEE> 外部、內部或未受模式影響 </back>
+endlegend
+@enduml

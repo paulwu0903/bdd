@@ -1,0 +1,197 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam noteBackgroundColor #FFCCCC
+
+package "battle" {
+  class RPG {
+    - t1 : Role[]
+    - t2 : Role[]
+    + start() : void
+  }
+  note top of RPG
+    遊戲主流程：兩軍輪流行動，直到其中一軍全滅。
+    每回合依序結算狀態、選擇行動、執行行動。
+  end note
+  note as RPG_start
+    <code>
+    while (!isGameOver()) {
+      for (role in t1 + t2) {
+        role.settleEffect()
+        if (role.isDead()) continue
+        action = role.selectAction(index)
+        role.executeAction(action, targets)
+      }
+    }
+    </code>
+  end note
+  RPG::start .. RPG_start
+  RPG_start -[hidden]- RPG
+}
+package "character" {
+  class Role {
+    - hp : int
+    - mp : int
+    - str : int
+    - skills : string[]
+    + executeAction(action : string, targets : Role[]) : void
+    + settleEffect() : void
+    + isDead() : boolean
+  }
+  class Hero {
+    + selectAction(index : int) : string
+  }
+  class AI {
+    - seed : int
+    + selectAction(index : int) : string
+  }
+  class State {
+    - round : int
+    - type : StateType
+    + countDown() : void
+  }
+  enum StateType {
+    Normal
+    Petrochemical
+    Poisoned
+    Cheerup
+  }
+  note top of Role
+    戰鬥中的角色，持有 HP、MP、STR 與技能清單。
+    HP 歸零即死亡；施放技能前須有足夠 MP。
+  end note
+  note top of Hero
+    由玩家操作的角色。
+    行動由玩家輸入的索引決定。
+  end note
+  note top of AI
+    由電腦操作的角色。
+    以 seed 決定行動，每次選擇後 seed 加一。
+  end note
+  note top of State
+    角色目前的狀態，決定每回合結算與能否行動。
+    非正常狀態持續 3 回合，結束後回到正常。
+  end note
+  note top of StateType
+    角色可能處於的狀態種類。
+    石化：無法行動；中毒：每回合扣 30 hp；鼓舞：攻擊額外造成 50 hp 傷害。
+  end note
+  note as Role_executeAction
+    <code>
+    if (action == BasicAttack) {
+      if (執行者是鼓舞狀態) targets[0].hp -= (str + 50)
+      else targets[0].hp -= str
+    } else if (action == WaterBall) {
+      mp -= 50
+      targets[0].hp -= 120
+    } else if (action == Fireball) {
+      mp -= 50
+      for (target in targets) target.hp -= 50
+    }
+    </code>
+  end note
+  Role::executeAction .. Role_executeAction
+  Role_executeAction -[hidden]- Role
+  note as Role_settleEffect
+    <code>
+    if (state.type == Petrochemical) skip 本回合行動
+    else if (state.type == Poisoned) hp -= 30
+    else do nothing
+    </code>
+  end note
+  Role::settleEffect .. Role_settleEffect
+  Role_settleEffect -[hidden]- Role
+  note as Hero_selectAction
+    <code>
+    if (index == 0) return BasicAttack
+    else return skills[index - 1]
+    </code>
+  end note
+  Hero::selectAction .. Hero_selectAction
+  Hero_selectAction -[hidden]- Hero
+  note as AI_selectAction
+    <code>
+    selected = seed % 行動數量
+    seed++
+    if (selected == 0) return BasicAttack
+    else return skills[selected - 1]
+    </code>
+  end note
+  AI::selectAction .. AI_selectAction
+  AI_selectAction -[hidden]- AI
+  note as State_countDown
+    <code>
+    round -= 1
+    if (round == 0) type = Normal
+    </code>
+  end note
+  State::countDown .. State_countDown
+  State_countDown -[hidden]- State
+  note as Role_isDead
+    return hp <= 0
+  end note
+  Role::isDead .. Role_isDead
+  Role_isDead -[hidden]- Role
+}
+
+RPG "1" o-- "0..*" Role : t1
+Role "1" *-- "1" State : state
+Role <|-- Hero
+Role <|-- AI
+
+package "character" {
+  note as F1 #FFFF99
+    <b>F1 行為變動性（原始型）</b>
+    在 Role.executeAction 中可抽換多種行為之一，
+    好比 BasicAttack, WaterBall, Fireball …，且未來會持續擴充。
+  end note
+  F1 -[#Red,bold]-> Role_executeAction
+  note as F2 #FFFF99
+    <b>F2 擴充性</b>
+    需求「未來會加入更多技能」，新增技能時希望不必修改 Role.executeAction。
+  end note
+  F2 -[#Red,bold]-> Role_executeAction
+  note as F3 #FFFF99
+    <b>F3 維護性</b>
+    Role.executeAction 把三種技能的扣 MP 與扣血細節寫在同一個方法裡。
+  end note
+  F3 -[#Red,bold]-> Role_executeAction
+  note as P1 #99CCFF
+    <b>P1</b>：如何讓 Client 能夠簡單地抽換或是擴充行為。
+    Forces：F1、F2、F3
+    → 策略模式（Strategy）
+  end note
+  P1 -[hidden]- F1
+  note as F4 #FFFF99
+    <b>F4 行為變動性（狀態型）</b>
+    在 Role 中，當 state.type 在不同的狀態下，會引起多道行為上的變化，
+    好比在 Petrochemical 和 Poisoned 下 settleEffect 的行為不同，
+    以及在 Cheerup 和 Normal 下 executeAction(BasicAttack) 的行為也不同。
+  end note
+  F4 -[#Red,bold]-> Role_settleEffect
+  F4 -[#Red,bold]-> Role_executeAction
+  note as F5 #FFFF99
+    <b>F5 維護性</b>
+    settleEffect 與 executeAction 都充斥著判斷 state.type 的條件式。
+  end note
+  F5 -[#Red,bold]-> Role_settleEffect
+  note as P2 #99CCFF
+    <b>P2</b>：如何設計程式，使工程師能夠專注維護類別在不同狀態下的個別行為，
+    並允許該類別物件能隨著狀態的改變而抽換自身行為？
+    Forces：F4、F5
+    → 狀態模式（State）
+  end note
+  P2 -[hidden]- F4
+  note as F6 #FFFF99
+    <b>F6 行為變動性（原始型）</b>
+    在 selectAction 中可抽換多種行為之一，好比玩家輸入索引、電腦依 seed 選擇。
+  end note
+  F6 -[#Red,bold]-> Hero_selectAction
+  F6 -[#Red,bold]-> AI_selectAction
+  note as P3 #99CCFF
+    <b>P3</b>：未形成 Problem，只有 1 個 Force；需求沒有提到會增加新的操作方式。
+    Forces：F6
+    → 不套用，維持需求本身的繼承分類
+  end note
+  P3 -[hidden]- F6
+}
+@enduml

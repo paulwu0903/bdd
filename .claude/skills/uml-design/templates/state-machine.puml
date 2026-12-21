@@ -1,0 +1,13 @@
+@startuml
+hide empty description
+skinparam noteBackgroundColor #FFCCCC
+
+state {{StateName}}
+{{StateName}} : {{event [guard] / action，或 entry / action、exit / action}}
+note bottom of {{StateName}}
+  {{此狀態的屬性值域}}
+end note
+
+[*] --> {{InitialState}}
+{{SourceState}} --> {{TargetState}} : {{event [guard] / action}}
+@enduml

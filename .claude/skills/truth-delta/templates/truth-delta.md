@@ -35,6 +35,12 @@
 |---|---|---|---|
 | {{ADD、MODIFY 或 DELETE}} | `{{<端點>/<模組>/<檔>.feature 或 <端點>/<模組>/<檔>.feature › Rule: <規則> › Example: <標題> 或 <端點>/<模組>/dsl.md › <Given/When/Then> › <句型>}}` | {{摘要}} | {{原因}} |
 
+## /uml-design — truth/architecture/
+
+| 動作 | 部位 | 摘要 | 原因 |
+|---|---|---|---|
+| {{ADD、MODIFY 或 DELETE}} | `{{puml 檔名}} › {{<Class> 或 <A> <箭頭> <B>（箭頭中的豎線寫成 \|）}}` | {{摘要}} | {{原因}} |
+
 ## 待和解
 
 | # | 部位 | 衝突內容 | 建議 owner | 狀態 | 處理紀錄 |

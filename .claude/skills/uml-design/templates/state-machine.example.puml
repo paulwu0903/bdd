@@ -1,0 +1,38 @@
+@startuml
+hide empty description
+skinparam noteBackgroundColor #FFCCCC
+
+state Normal
+Normal : executeAction(BasicAttack) / 傷害 = str
+note bottom of Normal
+  type == Normal
+end note
+state Petrochemical
+Petrochemical : entry / round = 3
+Petrochemical : executeAction / skip 本回合行動
+Petrochemical : settleEffect / round -= 1
+note bottom of Petrochemical
+  type == Petrochemical 且 round ∈ 1..3
+end note
+state Poisoned
+Poisoned : entry / round = 3
+Poisoned : settleEffect / hp -= 30; round -= 1
+note bottom of Poisoned
+  type == Poisoned 且 round ∈ 1..3
+end note
+state Cheerup
+Cheerup : entry / round = 3
+Cheerup : executeAction(BasicAttack) / 傷害 = str + 50
+Cheerup : settleEffect / round -= 1
+note bottom of Cheerup
+  type == Cheerup 且 round ∈ 1..3
+end note
+
+[*] --> Normal
+Normal --> Petrochemical : enterState(Petrochemical)
+Normal --> Poisoned : enterState(Poisoned)
+Normal --> Cheerup : enterState(Cheerup)
+Petrochemical --> Normal : [round == 0]
+Poisoned --> Normal : [round == 0]
+Cheerup --> Normal : [round == 0]
+@enduml

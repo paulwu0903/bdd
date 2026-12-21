@@ -1,0 +1,46 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam noteBackgroundColor #FFCCCC
+
+package "{{packageName}}" {
+  class {{ContextClassName}} #FFFFCC {
+    {{visibility}} {{attributeName}} : {{AttributeType}}
+    + <<create>> {{ContextClassName}}({{paramName}} : {{ParamType}})
+    {{visibility}} {{methodName}}({{paramName}} : {{ParamType}}) : {{ReturnType}}
+  }
+  interface {{InterfaceName}} #DDF4FF {
+    + {{methodName}}({{paramName}} : {{ParamType}}) : {{ReturnType}}
+  }
+  abstract class {{AbstractClassName}} #DDF4FF {
+    {{visibility}} {{attributeName}} : {{AttributeType}}
+    + {{methodName}}({{paramName}} : {{ParamType}}) : {{ReturnType}}
+  }
+  class {{ConcreteClassName}} #DDFFDD {
+    + {{methodName}}({{paramName}} : {{ParamType}}) : {{ReturnType}}
+  }
+  class {{UnaffectedClassName}} {
+    {{visibility}} {{attributeName}} : {{AttributeType}}
+    {{visibility}} {{methodName}}({{paramName}} : {{ParamType}}) : {{ReturnType}}
+  }
+
+  note top of {{ClassName}}
+    {{responsibility}}
+  end note
+
+  note as {{ClassName}}_{{methodName}}
+    <code>
+    {{delegatingPseudocode}}
+    </code>
+  end note
+  {{ClassName}}::{{methodName}} .. {{ClassName}}_{{methodName}}
+  {{ClassName}}_{{methodName}} -[hidden]- {{ClassName}}
+}
+
+{{EntryClassName}} ..> {{CreatedClassName}} : <<create>>
+{{ClassA}} "{{multiplicityA}}" o-- "{{multiplicityB}}" {{ClassB}} : {{roleName}}
+{{ParentClassName}} <|-- {{ChildClassName}}
+{{InterfaceName}} <|.. {{ConcreteClassName}}
+legend right
+  配色：<back:#FFFFCC> Context／Client </back>　<back:#DDF4FF> 抽象（interface／abstract） </back>　<back:#DDFFDD> 具體實作 </back>　<back:#EEEEEE> 外部、內部或未受模式影響 </back>
+endlegend
+@enduml
