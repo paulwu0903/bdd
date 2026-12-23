@@ -2,17 +2,16 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Mark what a plan's class diagram changed against the current architecture, writing the marks back and printing the change list as JSON.
+"""Mark what a class diagram changed against a base class diagram, writing the marks back and printing the change list as JSON.
 
 Steps, in order:
 1. Strip any marks this script wrote before, so reruns are idempotent, and save that clean
-   text to --clean-out (the copy that goes to truth and to class_table.py).
-2. Load the base: `git show <--base-ref>:<--base-path>` run from the repository that holds
-   --puml, or the file given by --base-file. A missing base file means a first design: the
-   clean text is written back unmarked and `first_design` is true.
+   text to --clean-out (the copy that class_table.py and code_match.py read).
+2. Load the base diagram given by --base-file.
 3. Compare classes by name, members by name (method signature or attribute text decides
    "modified"), and relations by their two endpoints (same endpoints with different text is
-   "modified"). Colours, notes, hidden links and note links are not compared.
+   "modified"). A method whose own note (its pseudocode) differs is "modified" too and is listed
+   under body_changed. Colours, other notes, hidden links and note links are not compared.
 4. Write the marks back into --puml:
    - class line: stereotype <<新增>> / <<修改>> / <<刪除>>, border Green bold / DarkOrange bold /
      Red dashed, fill colour kept;
@@ -22,16 +21,14 @@ Steps, in order:
    - removed classes are put back (members only) in a block, and a legend line explains the marks
      (joined into the existing legend when the diagram has one, since PlantUML draws only one).
 
-Exit codes: 0 compared (changes are data); 2 bad arguments, unreadable file or unknown git ref.
+Exit codes: 0 compared (changes are data); 2 bad arguments or unreadable file.
 
 Usage:
-    uv run scripts/arch_diff.py --puml <dir>/04-design-class.puml --base-ref <commit> --clean-out <dir>/04-design-class.clean.puml
-    uv run scripts/arch_diff.py --puml <dir>/01-intuitive-class.puml --base-file specs/truth/architecture/backend/design-class.puml --clean-out <dir>/01-intuitive-class.clean.puml
+    uv run scripts/arch_diff.py --puml <dir>/04-design-class.puml --base-file <dir>/01-current-class.puml --clean-out <dir>/04-design-class.clean.puml
 """
 import argparse
 import json
 import re
-import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -75,7 +72,6 @@ def _require(*modules: str) -> None:
     sys.exit(1)
 
 
-DEFAULT_BASE_PATH = "specs/truth/architecture/backend/design-class.puml"
 MARK = {"added": ("新增", "Green", "bold"), "modified": ("修改", "DarkOrange", "bold"), "removed": ("刪除", "Red", "dashed")}
 LEGEND_BEGIN = "' arch_diff:legend-begin"
 LEGEND_END = "' arch_diff:legend-end"
@@ -153,6 +149,8 @@ def parse(text: str) -> dict:
     classes: dict[str, dict] = {}
     floating: set[str] = set()
     relations: list[dict] = []
+    note_text: dict[str, str] = {}
+    bodies: dict[tuple[str, str], list[str]] = {}
     i = 0
     while i < len(lines):
         line = lines[i]
@@ -178,8 +176,12 @@ def parse(text: str) -> dict:
         if note:
             floating.add(_unquote(note.group("alias")))
         if s.startswith("note ") and ":" not in s and '"' not in s:
+            start = i + 1
             while i < len(lines) and not re.match(r"^\s*end\s*note\b", lines[i]):
                 i += 1
+            if note:
+                body = (re.sub(r"\s+", " ", MARKUP.sub("", l)).strip() for l in lines[start:i])
+                note_text[_unquote(note.group("alias"))] = "\n".join(l for l in body if l)
             i += 1
             continue
         link = LINK.match(line)
@@ -191,6 +193,10 @@ def parse(text: str) -> dict:
         m = r["m"]
         left, right = _unquote(m.group("left")), _unquote(m.group("right"))
         if "::" in left or "::" in right or left in floating or right in floating:
+            member, alias = (left, right) if "::" in left else (right, left)
+            if "::" in member and alias in note_text:
+                cls, method = member.split("::", 1)
+                bodies.setdefault((cls.rsplit(".", 1)[-1], _unquote(method)), []).append(note_text[alias])
             continue
         if "hidden" in (m.group("style") or ""):
             continue
@@ -199,7 +205,7 @@ def parse(text: str) -> dict:
         norm = re.sub(r"(?<=[-.])(?:left|right|up|down)(?=[-.])", "", norm)
         norm = re.sub(r"\s+", " ", norm)
         rels.append({"line": r["line"], "pair": tuple(sorted((left_cls, right_cls))), "text": norm, "m": m})
-    return {"classes": classes, "relations": rels}
+    return {"classes": classes, "relations": rels, "bodies": {k: sorted(v) for k, v in bodies.items()}}
 
 
 # ---------------------------------------------------------------- compare
@@ -220,12 +226,16 @@ def compare(base: dict, new: dict) -> dict:
         old_by_key: dict[str, list[str]] = {}
         for mem in old["members"]:
             old_by_key.setdefault(mem["key"], []).append(mem["text"])
-        change = {"name": name, "added": [], "modified": [], "removed": []}
+        change = {"name": name, "added": [], "modified": [], "removed": [], "body_changed": []}
         pending: list[dict] = []
         for mem in info["members"]:
             bucket = old_by_key.get(mem["key"], [])
             if mem["text"] in bucket:
                 bucket.remove(mem["text"])
+                slot = (name, mem["key"][2:])
+                if mem["key"].startswith("m:") and base["bodies"].get(slot) != new["bodies"].get(slot):
+                    member_marks[mem["line"]] = "modified"
+                    change["body_changed"].append(mem["text"])
             else:
                 pending.append(mem)
         for mem in pending:
@@ -241,7 +251,7 @@ def compare(base: dict, new: dict) -> dict:
         change["removed"] = leftovers
         if leftovers:
             removed_members[name] = [m["raw"] for m in old["members"] if m["text"] in leftovers]
-        if old["kind"] != info["kind"] or change["added"] or change["modified"] or change["removed"]:
+        if old["kind"] != info["kind"] or change["added"] or change["modified"] or change["removed"] or change["body_changed"]:
             class_marks[name] = "modified"
             result["classes"]["modified"].append(change)
     removed_classes = [name for name in base["classes"] if name not in new["classes"]]
@@ -356,61 +366,36 @@ def mark(clean: str, base: dict, new: dict, diff: dict) -> str:
     return "\n".join(out_lines) + "\n"
 
 
-# ---------------------------------------------------------------- base
+# ---------------------------------------------------------------- main
 
-def load_base(puml: Path, ref: str | None, base_file: str | None, base_path: str) -> str | None:
-    if base_file:
-        path = Path(base_file)
-        return path.read_text(encoding="utf-8") if path.is_file() else None
-    top = subprocess.run(["git", "-C", str(puml.parent.resolve()), "rev-parse", "--show-toplevel"],
-                         capture_output=True, text=True, encoding="utf-8")
-    if top.returncode != 0:
-        raise ValueError(f"'{puml}' is not inside a git repository; pass --base-file <current architecture .puml> instead of --base-ref")
-    root = top.stdout.strip()
-    check = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
-                           capture_output=True, text=True, encoding="utf-8")
-    if check.returncode != 0:
-        raise ValueError(f"git ref '{ref}' not found; pass the Base commit recorded in the plan's truth-delta.md")
-    shown = subprocess.run(["git", "-C", root, "show", f"{ref}:{base_path}"],
-                           capture_output=True, text=True, encoding="utf-8")
-    return shown.stdout if shown.returncode == 0 else None
+def read_diagram(path: Path, option: str) -> str:
+    if not path.is_file():
+        raise ValueError(f"{option} '{path}' is not a file; pass an existing .puml")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise ValueError(f"{option} '{path}' is not UTF-8 text; re-save it as UTF-8") from None
+    if "@enduml" not in text:
+        raise ValueError(f"{option} '{path}' has no @enduml; pass a PlantUML diagram file")
+    return text
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Mark what a plan's class diagram changed against the current architecture, writing the marks back and printing the change list as JSON."
+        description="Mark what a class diagram changed against a base class diagram, writing the marks back and printing the change list as JSON."
     )
-    parser.add_argument("--puml", required=True, help="Plan class diagram to mark in place (01-intuitive-class.puml or 04-design-class.puml)")
-    base = parser.add_mutually_exclusive_group(required=True)
-    base.add_argument("--base-ref", help="Commit whose copy of --base-path is the current architecture (truth-delta Base)")
-    base.add_argument("--base-file", help="Current architecture .puml on disk, when there is no plan or git")
-    parser.add_argument("--base-path", default=DEFAULT_BASE_PATH, help=f"Repository path of the architecture file for --base-ref (default {DEFAULT_BASE_PATH})")
+    parser.add_argument("--puml", required=True, help="Class diagram to mark in place (04-design-class.puml)")
+    parser.add_argument("--base-file", required=True, help="Class diagram to compare against (01-current-class.puml)")
     parser.add_argument("--clean-out", required=True, help="Where to write the diagram without marks")
     args = parser.parse_args()
     puml = Path(args.puml)
-    if not puml.is_file():
-        sys.stderr.write(f"error: '{puml}' is not a file; pass the plan's .puml\n")
-        return 2
     try:
-        text = puml.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
-        sys.stderr.write(f"error: '{puml}' is not UTF-8 text; re-save it as UTF-8\n")
-        return 2
-    if "@enduml" not in text:
-        sys.stderr.write(f"error: '{puml}' has no @enduml; pass a PlantUML diagram file\n")
-        return 2
-    clean = strip_marks(text)
-    Path(args.clean_out).write_text(clean, encoding="utf-8")
-    try:
-        base_text = load_base(puml, args.base_ref, args.base_file, args.base_path)
+        clean = strip_marks(read_diagram(puml, "--puml"))
+        base_text = read_diagram(Path(args.base_file), "--base-file")
     except ValueError as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 2
-    if base_text is None:
-        puml.write_text(clean, encoding="utf-8")
-        report = {"first_design": True, "clean_out": args.clean_out, "note": "no current architecture; nothing marked"}
-        sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
-        return 0
+    Path(args.clean_out).write_text(clean, encoding="utf-8")
     base_model, new_model = parse(strip_marks(base_text)), parse(clean)
     diff = compare(base_model, new_model)
     puml.write_text(mark(clean, base_model, new_model, diff), encoding="utf-8")
@@ -419,7 +404,7 @@ def main() -> int:
         f"{part}_{kind}": len(result[part][kind])
         for part in ("classes", "relations") for kind in ("added", "modified", "removed")
     }
-    report = {"first_design": False, "clean_out": args.clean_out, "counts": counts, **result}
+    report = {"clean_out": args.clean_out, "counts": counts, **result}
     sys.stdout.write(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     return 0
 

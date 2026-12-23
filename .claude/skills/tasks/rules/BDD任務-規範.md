@@ -88,6 +88,7 @@
 # Rule 5 - refactor 的路徑是同 Phase 的 green 與 red 或 realign 路徑聯集 [MUST]
 - refactor 的路徑依序列出同一 Phase green 的路徑，再接 red 或 realign 中尚未出現的路徑，不多不少。
 - 不把其他 Phase 的檔案或整個端點目錄納入範疇。
+- 不在 tasks.md 預先安排設計模式，也不列套用模式才會新增的檔案；要不要套由 `/bdd refactor` 依當時的程式判斷，新增的檔案由 /implement 回報。
 
 ## Good Example
 - green 的產品檔加上 realign 的 step 與 fixture。

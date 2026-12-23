@@ -188,7 +188,7 @@ def render(inputs: list[tuple[str, str]], verdicts: list[dict]) -> str:
     shown = "、".join(n + (f"（{f}）" if f else "") for n, f in inputs)
     out = [f"# 模式門檻判定", "", f"輸入 Force：{shown}", ""]
     if not verdicts:
-        out += ["沒有任何模式包含這些 Force：不形成 Problem，維持直觀設計。", ""]
+        out += ["沒有任何模式包含這些 Force：不形成 Problem，不套用模式。", ""]
         return "\n".join(out)
     out += ["| 模式 | 命中 | 缺少 | 門檻 | 判定 |", "|---|---|---|---|---|"]
     for v in verdicts:

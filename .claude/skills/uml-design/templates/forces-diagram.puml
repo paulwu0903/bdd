@@ -2,7 +2,7 @@
 skinparam classAttributeIconSize 0
 skinparam noteBackgroundColor #FFCCCC
 
-{{01-intuitive-class.puml 中 skinparam 之後、@enduml 之前的全部內容}}
+{{01-current-class.puml 中 skinparam 之後、@enduml 之前的全部內容}}
 
 package "{{Force 指向的 class 所在 package}}" {
   note as {{ForceId}} #FFFF99

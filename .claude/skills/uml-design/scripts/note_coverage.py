@@ -12,12 +12,13 @@ when a floating note is linked to the member (`Class::method .. N`). Hidden link
 (`-[hidden]-`) only steer the layout and never count as a note link.
 A note whose target class or method does not exist, or whose plain method name matches several
 overloads, is reported as dangling. Deciding which missing notes are acceptable is not done here.
+Removed classes and members that arch_diff.py put back into a marked diagram are ignored.
 
 Output keys: classes, methods, classes_without_note, methods_without_note, dangling_notes.
 Exit codes: 0 parsed (findings are data); 2 bad arguments or unreadable file.
 
 Usage:
-    uv run scripts/note_coverage.py --puml <dir>/01-intuitive-class.puml
+    uv run scripts/note_coverage.py --puml <dir>/01-current-class.puml
 """
 import argparse
 import json
@@ -143,7 +144,15 @@ def _skip_note_body(lines: list[tuple[int, str]], index: int) -> int:
     return index
 
 
+# What arch_diff.py puts back to show removals: a delimited block, and struck-through member lines.
+PUT_BACK = re.compile(
+    r"(?ms)^\s*' arch_diff:removed-begin$.*?^\s*' arch_diff:removed-end$|^\s*<color:Red><s>[^\n]*</s></color>$"
+)
+
+
 def analyze(text: str) -> dict:
+    # Blank the matches instead of deleting them so reported line numbers stay right.
+    text = PUT_BACK.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     lines = _strip_comments(text)
     classes: dict[str, dict] = {}
     aliases: dict[str, str] = {}

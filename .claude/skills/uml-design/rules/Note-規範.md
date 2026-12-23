@@ -1,10 +1,10 @@
 # Rule 1 - 每個 class 附一則職責 note [MUST]
-- 每個 class 都要有一則 class 層級 note，第一行寫這個 class 負責什麼，之後補充需求中與它相關的約束（格式、長度、狀態規則、錯誤條件）。
+- 每個 class 都要有一則 class 層級 note，第一行寫這個 class 負責什麼，之後補充程式與需求中與它相關的約束（格式、長度、狀態規則、錯誤條件）。
 - 多個 class 共用同一則說明時，可用浮動 note（`note "..." as N`）以 `..` 連到各 class。
 - note 不重述 class 已列出的屬性與方法簽名。
 
 ## Good Example
-- 第一行寫職責，接著補上需求中的狀態規則。
+- 第一行寫職責，接著補上狀態規則。
 
 ```
 note top of State
@@ -73,35 +73,37 @@ Router::dispatch .. Router_dispatch
 Router_dispatch -[hidden]- Router
 ```
 
-# Rule 3 - pseudocode 的值與訊息照抄需求原文 [MUST]
-- pseudocode 中的數值、門檻、狀態碼、錯誤訊息與回合數，一律取自需求原文，不自行改寫或補數字。
-- 需求沒有給的值，寫成具名的佔位（例如 `<需求未定: 冷卻回合>`），並記入假設。
+# Rule 3 - pseudocode 的值與訊息照抄程式 [MUST]
+- pseudocode 中的數值、門檻、狀態碼、錯誤訊息與檢查順序，一律取自現有程式，不自行改寫；以具名常數表示的值，寫常數名稱與它的值。
+- 套用後的圖沿用現況圖的值；兩張圖的值不同，代表重構改變了行為。
+- 程式的值與需求原文不同時，照程式寫，並把差異列入回報，不在圖上修正。
 
 ## Good Example
-- 數值與錯誤訊息都與需求原文一致；需求沒給的值以佔位標出。
+- 傷害值與錯誤碼都與程式一致，常數寫出名稱與值。
 
 ```
-需求：火球消耗 50 MP，對所有敵人造成 50 點傷害；帳號重複時回應 400 "Duplicate email"
+程式：case 'Fireball': this.mp -= 50; targets.forEach((t) => (t.hp -= FIREBALL_DAMAGE)) // FIREBALL_DAMAGE = 50
+      if (isDuplicateEntry(error)) throw new AppError('DUPLICATE_EMAIL')
 pseudocode：
-  if (action == Fireball) { for (enemy in enemies) enemy.hp -= 50 }
-  if (e == 郵件已存在) return new ResponseEntity(400, "Duplicate email")
-  cooldown = <需求未定: 冷卻回合>
+  if (action == Fireball) { mp -= 50; for (target in targets) target.hp -= FIREBALL_DAMAGE(50) }
+  if (e == 郵件已存在) throw DUPLICATE_EMAIL
 ```
 
 ## Bad Example
-- 傷害值與錯誤訊息被改寫，冷卻回合是自己補的數字，讀者會以為需求就是這樣。
+- 傷害值與錯誤碼被改寫，漏了扣 MP，還補上程式沒有的冷卻回合，讀者會以為程式就是這樣。
 
 ```
-需求：火球消耗 50 MP，對所有敵人造成 50 點傷害；帳號重複時回應 400 "Duplicate email"
+程式：case 'Fireball': this.mp -= 50; targets.forEach((t) => (t.hp -= FIREBALL_DAMAGE)) // FIREBALL_DAMAGE = 50
+      if (isDuplicateEntry(error)) throw new AppError('DUPLICATE_EMAIL')
 pseudocode：
-  if (action == Fireball) { for (enemy in enemies) enemy.hp -= 60 }
-  if (e == 郵件已存在) return new ResponseEntity(409, "Email already exists")
+  if (action == Fireball) { for (target in targets) target.hp -= 60 }
+  if (e == 郵件已存在) throw EMAIL_EXISTS
   cooldown = 2
 ```
 
 # Rule 4 - 英文程式語法搭配繁體中文業務術語 [MUST]
 - pseudocode 的控制結構、運算子與呼叫用英文程式語法（`if`、`else if`、`for`、`return`、`try`、`catch`、`.`、`==`）。
-- 需求中的業務術語、條件與 class 層級說明用繁體中文。
+- 業務術語、條件與 class 層級說明用繁體中文。
 - pseudocode 中引用的 class、屬性與方法名稱與圖中定義完全一致。
 
 ## Good Example
@@ -156,7 +158,7 @@ Main_main -[hidden]- Main
 
 # Rule 6 - 不為個別 note 指定顏色 [MUST]
 - note 的底色統一由樣板的 `skinparam noteBackgroundColor` 決定（粉紅），個別 note 不加 `#顏色`。
-- 黃色保留給後續版本標示 Force，藍色保留給 Problem，直觀版不得使用。
+- 黃色保留給 Force，藍色保留給 Problem，只在 Force 圖使用，現況圖與套用後的圖不得使用。
 
 ## Good Example
 - note 沒有個別指定顏色，沿用樣板設定的粉紅底色。
@@ -172,7 +174,7 @@ Role_settleEffect -[hidden]- Role
 ```
 
 ## Bad Example
-- 個別 note 用了黃色與藍色，與後續版本的 Force、Problem 標示衝突。
+- 個別 note 用了黃色與藍色，與 Force 圖的 Force、Problem 標示衝突。
 
 ```
 note as Role_settleEffect #yellow

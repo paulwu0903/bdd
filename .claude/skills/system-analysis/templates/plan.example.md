@@ -11,18 +11,16 @@ specs/
 │   ├── features/acceptance/       # 驗收 Journey（/spec-by-example 產出）
 │   ├── research.md                # 本次的技術決策（/technical-research 產出）
 │   ├── plan.md                    # 本檔案
-│   ├── uml/
-│   │   └── design.md              # 後端端點的表情回應與訊息上限的內部設計報告與推導圖（uml-design 產出）
 │   ├── ui/
 │   │   ├── frontend.md            # 前端端點的表情回應與聊天區異動的畫面規格（ui-plan 產出）
 │   │   └── prototype/             # 前端端點的可操作視覺雛形，依現行聊天畫面重做受影響的頁面（ui-plan 產出）
 │   ├── truth-delta.md             # 本次對 truth 的 ADD／MODIFY／DELETE 紀錄（/specify 建立，各 truth owner 記錄）
 │   ├── impact-audit.md            # 既有測試與程式受 truth 異動影響的盤點（/implement 依 tasks.md 產出）
-│   └── tasks.md                   # 任務清單（/tasks 產出）
+│   ├── tasks.md                   # 任務清單（/tasks 產出）
+│   └── uml/                       # 後端重構套用設計模式時的設計報告與圖（/bdd refactor 透過 uml-design 產出，沒有套用則不存在）
 └── truth/                         # Truth：系統現在是什麼（全專案一份，本次就地修改）
     ├── requirements.md            # 新增表情回應的需求、修改 002/FR-002 的字數上限（/specify 修改）
     ├── contracts/openapi.yaml     # 新增表情回應 API，修改訊息上限、狀態快照與錯誤碼（api-plan 修改）
-    ├── architecture/backend/design-class.puml  # 新增表情回應的 class，修改訊息的字數上限檢查（uml-design 修改）
     ├── data/schema.dbml           # 新增 message_reactions，修改 chat_messages.content 與共通交易（data-plan 修改）
     └── features/                  # 表情回應與 500 字上限的端點 feature 檔與 dsl.md（/dsl-refine 修改）
 ```
@@ -157,17 +155,9 @@ frontend/
 #### Wave 2
 
 - 平行分析端點：
-    - `後端端點（內部設計）`
-- 安排理由：後端的 class 要以 `後端端點` 契約的每個 operation 為入口方法，因此排在 Wave 1 之後；設計時發現的契約缺口交回 `api-plan` 補上。
-- 委派 skill：
-    - `後端端點（內部設計）` → `uml-design`
-
-#### Wave 3
-
-- 平行分析端點：
     - `前端端點`
     - `資料庫端點`
-- 安排理由：前端的回應按鈕與字數提示要引用經內部設計驗證過的契約 operationId、快照欄位與錯誤碼，表情回應資料表與訊息內容的限制取決於各 API 的讀寫操作與 `後端端點（內部設計）` 的需保存狀態，因此都排在 Wave 2 之後；兩者之間沒有依賴，可平行分析。
+- 安排理由：前端的回應按鈕與字數提示要引用 `後端端點` 修改後契約的 operationId、快照欄位與錯誤碼，表情回應資料表與訊息內容的限制取決於各 API 的讀寫操作，因此都排在 Wave 1 之後；兩者之間沒有依賴，可平行分析。
 - 委派 skill：
     - `前端端點` → `ui-plan`
     - `資料庫端點` → `data-plan`

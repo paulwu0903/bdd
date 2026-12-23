@@ -49,16 +49,6 @@
 | ADD | `backend/贈品/dsl.md › Given › 贈品 {贈品名稱} 庫存剩 {數量} 份` | 準備贈品庫存的前置句型 | 連帶：backend/贈品/滿額加贈.feature |
 | MODIFY | `backend/平臺共用/dsl.md › Given › {會員} 的購物車有以下商品：` | 由訂單模組搬到平臺共用，句型與語意不變 | 連帶：backend/贈品/滿額加贈.feature |
 
-## /uml-design — truth/architecture/
-
-| 動作 | 部位 | 摘要 | 原因 |
-|---|---|---|---|
-| ADD | `backend/design-class.puml › GiftRule` | 贈品規則判斷訂單是否達門檻並決定加贈內容 | 004/FR-001 |
-| ADD | `backend/design-class.puml › GiftPolicy` | 門檻判斷抽成可抽換的介面，日後可加入其他滿額規則而不必改結帳流程 | design.md P1 策略模式 |
-| MODIFY | `backend/design-class.puml › Order` | 只持有商品明細 → 同時持有商品與贈品明細 | spec.md 既有需求異動 #1 |
-| DELETE | `backend/design-class.puml › GiftCancellation` | 不再由會員自行取消贈品 | clarify 2026-11-06：移除取消贈品 |
-| ADD | `backend/design-class.puml › GiftPolicy <\|.. GiftRule` | 贈品規則成為一種滿額規則 | 連帶：backend/design-class.puml › GiftPolicy |
-
 ## 待和解
 
 | # | 部位 | 衝突內容 | 建議 owner | 狀態 | 處理紀錄 |

@@ -60,7 +60,6 @@ DELTA_SECTIONS = [
     "## /api-plan — truth/contracts/",
     "## /data-plan — truth/data/",
     "## /dsl-refine — truth/features/",
-    "## /uml-design — truth/architecture/",
 ]
 DELTA_HEADER = "| 動作 | 部位 | 摘要 | 原因 |\n|---|---|---|---|"
 RECONCILE_HEADING = "## 待和解"

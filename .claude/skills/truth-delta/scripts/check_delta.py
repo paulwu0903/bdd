@@ -5,12 +5,7 @@
 """Compare a plan's truth-delta.md with the semantic-unit changes of specs/truth/ between its Base commit and the working tree.
 
 Usage:
-    uv run scripts/check_delta.py --plan <specs/plans/NNN-name> [--section requirements|techstack|contracts|data|features|architecture ...]
-
-The architecture section compares the PlantUML class diagrams under specs/truth/architecture/: each class is one
-unit (its members, responsibility note and method notes are its content) and each relationship between two classes
-is one unit located as `<file> › <A> <arrow> <B>`. A truth-delta.md written before this section existed may lack its
-heading; that is only reported when the architecture actually changed.
+    uv run scripts/check_delta.py --plan <specs/plans/NNN-name> [--section requirements|techstack|contracts|data|features ...]
 """
 import argparse
 import difflib
@@ -70,7 +65,6 @@ SECTIONS = {
     "contracts": ("## /api-plan — truth/contracts/", "specs/truth/contracts"),
     "data": ("## /data-plan — truth/data/", "specs/truth/data"),
     "features": ("## /dsl-refine — truth/features/", "specs/truth/features"),
-    "architecture": ("## /uml-design — truth/architecture/", "specs/truth/architecture"),
 }
 LOCATION_FORMAT = {
     "requirements": re.compile(r"^\d{3}/(?:N?FR|SC)-\d{3}[a-z]?$"),
@@ -78,7 +72,6 @@ LOCATION_FORMAT = {
     "contracts": re.compile(r"^\S+\.(?:ya?ml|json)(?: › .+)?$"),
     "data": re.compile(r"^\S+\.dbml(?: › .+)?$"),
     "features": re.compile(r"^[^/\s]+/.+\.(?:feature|md)(?: › .+)?$"),
-    "architecture": re.compile(r"^\S+\.puml › .+$"),
 }
 ACTIONS = ("ADD", "MODIFY", "DELETE")
 EXCERPT_LINES = 15
@@ -318,96 +311,6 @@ def dsl_units(rel: str, text: str) -> Units:
     return units
 
 
-
-PUML_NAME = r'(?:"[^"]+"|[\w$]+(?:\.[\w$]+)*)'
-PUML_CLASS = re.compile(rf"^(?:abstract\s+class|abstract|class|interface|enum)\s+(?P<name>{PUML_NAME})(?P<rest>.*)$")
-PUML_ENDPOINT = rf'{PUML_NAME}(?:::(?:"[^"]+"|[\w$]+))?'
-PUML_LINK = re.compile(
-    rf"^(?P<left>{PUML_ENDPOINT})\s*(?:\"[^\"]*\"\s*)?"
-    r"(?P<arrow>[<|o*#x}+^]*[-.]+(?:\[[^\]]*\])?(?:(?:left|right|up|down)[-.]+)?[-.]*[>|o*#x{+^]*)"
-    rf"\s*(?:\"[^\"]*\"\s*)?(?P<right>{PUML_ENDPOINT})"
-)
-PUML_NOTE_OF = re.compile(rf"^note\s+(?:left|right|top|bottom)\s+of\s+(?P<target>{PUML_NAME})(?:::\S+)?\s*(?::\s*(?P<inline>.*))?$")
-PUML_NOTE_AS = re.compile(rf"^note\s+as\s+(?P<alias>{PUML_NAME})\s*$")
-
-
-def _puml_short(name: str) -> str:
-    name = name[1:-1] if name.startswith('"') and name.endswith('"') else name
-    return name.rsplit(".", 1)[-1]
-
-
-def puml_units(files: dict[str, str], root_rel: str) -> Units:
-    """One unit per class (definition, members and attached notes) and one per relationship between classes."""
-    units: Units = {}
-    for name, text in files.items():
-        if not name.endswith(".puml"):
-            continue
-        prefix = name[len(root_rel) + 1 :]
-        lines = [l.strip() for l in text.split("\n") if l.strip() and not l.strip().startswith("'")]
-        classes: dict[str, list[str]] = {}
-        floating: dict[str, list[str]] = {}
-        attached: list[tuple[str, list[str]]] = []
-        links: list[tuple[str, str, str, str]] = []
-        i = 0
-        while i < len(lines):
-            line = lines[i]
-            cls = PUML_CLASS.match(line)
-            if cls:
-                key = _puml_short(cls.group("name"))
-                body = [re.sub(r"\s*#[\w:;.]+", "", line).rstrip(" {")]
-                if line.endswith("{"):
-                    i += 1
-                    while i < len(lines) and lines[i] != "}":
-                        body.append(lines[i])
-                        i += 1
-                classes[key] = body
-            elif PUML_NOTE_OF.match(line):
-                m = PUML_NOTE_OF.match(line)
-                note = [m.group("inline")] if m.group("inline") is not None else []
-                if m.group("inline") is None:
-                    i += 1
-                    while i < len(lines) and not re.match(r"^end\s*note", lines[i]):
-                        note.append(lines[i])
-                        i += 1
-                attached.append((_puml_short(m.group("target")), note))
-            elif PUML_NOTE_AS.match(line):
-                alias, note = PUML_NOTE_AS.match(line).group("alias"), []
-                i += 1
-                while i < len(lines) and not re.match(r"^end\s*note", lines[i]):
-                    note.append(lines[i])
-                    i += 1
-                floating[alias] = note
-            else:
-                link = PUML_LINK.match(line)
-                if link and "hidden" not in link.group("arrow"):
-                    links.append((link.group("left"), re.sub(r"\[[^\]]*\]|left|right|up|down", "", link.group("arrow")), link.group("right"), line))
-            i += 1
-        relations: dict[str, int] = {}
-        for left, arrow, right, raw in links:
-            if left in floating or right in floating:
-                note = floating.get(left) or floating.get(right) or []
-                other = right if left in floating else left
-                attached.append((_puml_short(other.split("::", 1)[0]), note))
-                continue
-            if "::" in left or "::" in right:
-                continue
-            a, b = _puml_short(left), _puml_short(right)
-            if a not in classes or b not in classes:
-                continue
-            pair = " ".join(sorted((a, b)))
-            relations[pair] = relations.get(pair, 0) + 1
-            suffix = f" #{relations[pair]}" if relations[pair] > 1 else ""
-            content = re.sub(r"\[[^\]]*\]", "", raw)
-            content = re.sub(r"(?<=[-.])(?:left|right|up|down)(?=[-.])", "", content)
-            units[f"{prefix}::rel::{pair}{suffix}"] = (f"{prefix} › {a} {arrow} {b}", " ".join(content.split()))
-        for target, note in attached:
-            if target in classes:
-                classes[target] = classes[target] + ["note:"] + note
-        for key, body in classes.items():
-            loc = f"{prefix} › {key}"
-            units[loc] = (loc, "\n".join(body))
-    return units
-
 # ---------------------------------------------------------------------------
 # Actual changes
 
@@ -456,8 +359,6 @@ def actual_changes(repo: Repo, section: str) -> list[tuple[str, str, str, str]]:
         return compare(contract_units(before, rel), contract_units(after, rel))
     if section == "data":
         return compare(dbml_units(before, rel), dbml_units(after, rel))
-    if section == "architecture":
-        return compare(puml_units(before, rel), puml_units(after, rel))
     return feature_changes(before, after, rel)
 
 
@@ -486,8 +387,7 @@ def section_rows(text: str, heading: str) -> list[tuple[int, list[str]]] | None:
 
 
 def normalize(location: str) -> str:
-    # A `|` inside a table cell is written as `\|` (e.g. the arrow `<|--` of a relationship).
-    return " ".join(location.replace("`", "").replace("\\|", "|").split())
+    return " ".join(location.replace("`", "").split())
 
 
 def excerpt(action: str, old: str, new: str) -> list[str]:
@@ -504,7 +404,7 @@ def excerpt(action: str, old: str, new: str) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Compare a plan's truth-delta.md with the semantic-unit changes of specs/truth/ between its Base commit and the working tree.")
     parser.add_argument("--plan", required=True, help="Plan package directory, e.g. specs/plans/003-pvp-spectate")
-    parser.add_argument("--section", choices=list(SECTIONS), action="append", help="Check only this section; repeat to check several (default: all six)")
+    parser.add_argument("--section", choices=list(SECTIONS), action="append", help="Check only this section; repeat to check several (default: all five)")
     args = parser.parse_args()
 
     plan = Path(args.plan).resolve()
@@ -530,10 +430,6 @@ def main() -> int:
         heading = SECTIONS[section][0]
         rows = section_rows(text, heading)
         if rows is None:
-            # truth-delta.md files written before the architecture section existed lack its heading;
-            # that only matters when the architecture actually changed.
-            if section == "architecture" and not actual_changes(repo, section):
-                continue
             problems.append(f"[段落缺少] {section}: truth-delta.md 沒有標題 `{heading}`")
             continue
         actual = {normalize(loc): (action, old, new) for action, loc, old, new in actual_changes(repo, section)}
@@ -562,8 +458,7 @@ def main() -> int:
                 problems.append(f"[沒有異動] {section} 第 {line_no} 行 `{loc}`：Base 到工作目錄之間沒有這項異動，應刪除此列或修正部位")
         for loc, (action, old, new) in actual.items():
             if loc not in seen:
-                shown = loc.replace("|", "\\|")  # ready to paste into a Markdown table cell
-                problems.append(f"[未記錄] {section} {action} `{shown}`")
+                problems.append(f"[未記錄] {section} {action} `{loc}`")
                 problems.extend(excerpt(action, old, new))
         counts[section] = {a: sum(1 for v in actual.values() if v[0] == a) for a in ACTIONS}
 

@@ -1,22 +1,23 @@
-# RPG 戰鬥系統 架構設計
+# Role 重構設計
 
-> 需求來源：specs/plans/001-rpg-battle/spec.md
-> 產出目錄：specs/plans/001-rpg-battle/uml/　比對基準：無（首次設計）
+> 狀態：已套用
+> 範疇：`specs/truth/features/backend/戰鬥/使用技能.feature`、`specs/truth/features/backend/戰鬥/角色狀態.feature`
+> 讀取的程式：`backend/src/character/role.ts`、`backend/src/character/state.ts`、`backend/src/battle/rpg.ts`、`backend/src/main.ts`
+> 本文件記錄這次重構當下的結構；現在的結構以程式為準。
 
-## 1. 需求與假設
+## 1. 結論
 
-兩軍角色輪流行動直到一軍全滅；角色可使用普通攻擊、水球（耗 50 MP，扣 120 hp）、火球（耗 50 MP，對每名敵人扣 50 hp），「未來會加入更多技能」；角色可能處於正常、石化（無法行動）、中毒（每回合扣 30 hp）、鼓舞（普通攻擊額外 50 hp 傷害）狀態，非正常狀態持續 3 回合後回到正常。英雄由玩家輸入索引選擇行動，AI 以 seed 選擇。
+`Role` 把三種技能與四種狀態的判斷都寫在自己的方法裡，每加一種都要改 `Role`。技能套用策略模式、狀態套用狀態模式之後，新增技能只需加一個 `Skill` 實作，新增狀態只需加一個 `State` 子類別。
 
-| 假設 | 依據 |
+| 自行裁決的事項 | 依據 |
 |---|---|
-| 只有正常狀態可以進入石化、中毒、鼓舞，非正常狀態之間不直接切換 | 需求只說明非正常狀態結束後回到正常，沒有說明非正常狀態之間能否切換 |
-| 狀態由外部（技能或事件）以 enterState 切換 | 需求沒有說明角色如何進入非正常狀態 |
+| 先套策略、再套狀態 | 策略只動 `executeAction` 的技能分支，改動範圍較小 |
 
-## 2. 直觀設計
+## 2. 現況
 
-![01 直觀類別圖](01-intuitive-class.svg)
+![01 現況類別圖](01-current-class.svg)
 
-Role 承擔所有戰鬥行為；技能種類以 if-else 留在 `Role.executeAction`，狀態以 `state.type` 的 if-else 留在 `Role.settleEffect` 與 `Role.executeAction`；英雄與 AI 是需求本身的分類，以繼承表達。
+技能種類以 if-else 寫在 `Role.executeAction`；狀態以 `state.type` 的 if-else 寫在 `Role.settleEffect` 與 `Role.executeAction`；英雄與 AI 已用繼承分開。
 
 ## 3. Force 與 Problem
 
@@ -24,17 +25,17 @@ Role 承擔所有戰鬥行為；技能種類以 if-else 留在 `Role.executeActi
 
 | Force | 名稱（形式） | 位置 | 填好的句型或具體原因 | 依據 | 輪次 |
 |---|---|---|---|---|---|
-| F1 | 行為變動性（原始型） | Role.executeAction | 在 Role.executeAction 中可抽換多種行為之一，好比 BasicAttack, WaterBall, Fireball …，且未來會持續擴充。 | note 的技能 if-else；需求「未來會加入更多技能」 | 第 1 輪 |
-| F2 | 擴充性 | Role.executeAction | 新增技能時希望不必修改 Role.executeAction。 | 需求「未來會加入更多技能」 | 第 1 輪 |
-| F3 | 維護性 | Role.executeAction | 三種技能的扣 MP 與扣血細節寫在同一個方法裡。 | Role.executeAction 的 note | 第 1 輪 |
-| F4 | 行為變動性（狀態型） | Role.settleEffect、Role.executeAction | 在 Role 中，當 state.type 在不同的狀態下，會引起多道行為上的變化，好比在 Petrochemical 和 Poisoned 下 settleEffect 的行為不同，以及在 Cheerup 和 Normal 下 executeAction(BasicAttack) 的行為也不同。 | 兩個方法 note 中判斷 state.type 的分支 | 第 1 輪 |
-| F5 | 維護性 | Role.settleEffect | settleEffect 與 executeAction 都充斥著判斷 state.type 的條件式。 | 兩個方法 note | 第 1 輪 |
-| F6 | 行為變動性（原始型） | Hero.selectAction、AI.selectAction | 在 selectAction 中可抽換多種行為之一，好比玩家輸入索引、電腦依 seed 選擇。 | Hero、AI 的 selectAction note | 第 1 輪 |
+| F1 | 行為變動性（原始型） | Role.executeAction（`backend/src/character/role.ts:42`） | 在 Role.executeAction 中可抽換多種行為之一，好比 BasicAttack, WaterBall, Fireball …，且未來會持續擴充。 | 三個技能分支；001/FR-004「未來會加入更多技能」 | 第 1 輪 |
+| F2 | 擴充性 | Role.executeAction（`backend/src/character/role.ts:42`） | 新增技能時希望不必修改 Role.executeAction。 | 001/FR-004「未來會加入更多技能」 | 第 1 輪 |
+| F3 | 維護性 | Role.executeAction（`backend/src/character/role.ts:42`） | 三種技能的扣 MP 與扣血細節寫在同一個方法裡。 | 方法內三段扣血與扣 MP 的細節 | 第 1 輪 |
+| F4 | 行為變動性（狀態型） | Role.settleEffect（`backend/src/character/role.ts:75`）、Role.executeAction（`backend/src/character/role.ts:44`） | 在 Role 中，當 state.type 在不同的狀態下，會引起多道行為上的變化，好比在 Petrochemical 和 Poisoned 下 settleEffect 的行為不同，以及在 Cheerup 和 Normal 下 executeAction(BasicAttack) 的行為也不同。 | 兩個方法中判斷 state.type 的分支 | 第 1 輪 |
+| F5 | 維護性 | Role.settleEffect（`backend/src/character/role.ts:75`） | settleEffect 與 executeAction 都充斥著判斷 state.type 的條件式。 | 兩個方法中的條件式 | 第 1 輪 |
+| F6 | 行為變動性（原始型） | Hero.selectAction（`backend/src/character/hero.ts:12`）、AI.selectAction（`backend/src/character/ai.ts:15`） | 在 selectAction 中可抽換多種行為之一，好比玩家輸入索引、電腦依 seed 選擇。 | 兩種選擇方式 | 第 1 輪 |
 
 | Problem | 組成 Force | 門檻判定 | 套用模式 | 版本與理由 |
 |---|---|---|---|---|
 | P1 | F1、F2、F3 | 策略：命中 3，門檻 ≥ 2，達門檻 | 策略模式（Strategy） | 無；技能清單以建構子注入 Role |
-| P2 | F4、F5 | 狀態：命中 2（缺 F3 狀態可切換性），門檻 ≥ 2，達門檻 | 狀態模式（State） | 無；初始狀態由建構子設定，切換以 enterState 方法注入 |
+| P2 | F4、F5 | 狀態：命中 2（缺狀態可切換性），門檻 ≥ 2，達門檻 | 狀態模式（State） | 無；初始狀態由建構子設定，切換以 enterState 方法注入 |
 
 第 2 輪：以套用後的 Role、Skill、State 重找 Force，沒有新的 Problem。
 
@@ -42,7 +43,7 @@ Role 承擔所有戰鬥行為；技能種類以 if-else 留在 `Role.executeActi
 
 | 位置 | Force | 原因 |
 |---|---|---|
-| Hero.selectAction、AI.selectAction | F6 行為變動性（原始型） | 只有 1 個 Force：需求沒有提到會增加新的操作方式，擴充性與維護性都不成立；維持需求本身的繼承分類 |
+| Hero.selectAction、AI.selectAction | F6 行為變動性（原始型） | 不計入門檻：需求沒有提到會增加新的操作方式，擴充性與維護性也都不成立；維持現有的繼承 |
 
 ## 5. 狀態機
 
@@ -50,18 +51,18 @@ Role 承擔所有戰鬥行為；技能種類以 if-else 留在 `Role.executeActi
 
 狀態以 `type` 與 `round` 的值域定義：正常為 `type == Normal`，其餘為該 type 且 `round ∈ 1..3`。事件 settleEffect、executeAction 對應 State 的 settle、executeAction；entry 對應 State.enterState；`[round == 0]` 的轉移寫在 State.settle 的 note。
 
-## 6. 最終設計
+## 6. 套用後
 
-![04 最終類別圖](04-design-class.svg)
+![04 套用後類別圖](04-design-class.svg)
 
-| 模式 | Form 角色 | 本設計的 class |
-|---|---|---|
-| 策略模式 | Context | Role |
-| 策略模式 | Strategy | Skill |
-| 策略模式 | ConcreteStrategy | BasicAttack、WaterBall、Fireball |
-| 狀態模式 | Context | Role |
-| 狀態模式 | State | State |
-| 狀態模式 | ConcreteState | Normal、Petrochemical、Poisoned、Cheerup |
+| 模式 | Form 角色 | 本設計的 class | 檔案 |
+|---|---|---|---|
+| 策略模式 | Context | Role | `backend/src/character/role.ts` |
+| 策略模式 | Strategy | Skill | `backend/src/character/skill.ts` |
+| 策略模式 | ConcreteStrategy | BasicAttack、WaterBall、Fireball | `backend/src/skill/basic-attack.ts`、`backend/src/skill/water-ball.ts`、`backend/src/skill/fireball.ts` |
+| 狀態模式 | Context | Role | `backend/src/character/role.ts` |
+| 狀態模式 | State | State | `backend/src/character/state.ts` |
+| 狀態模式 | ConcreteState | Normal、Petrochemical、Poisoned、Cheerup | `backend/src/character/states.ts` |
 
 ## 7. 模組層級
 
@@ -73,31 +74,38 @@ Role 承擔所有戰鬥行為；技能種類以 if-else 留在 `Role.executeActi
 
 - 抽象位置：Skill 與 State 都放在使用它們的 Role 所在的 character；State 與各狀態同在 character，因為狀態轉移要呼叫 Role.enterState。
 - 循環依賴：無，依賴只由 Level 大的 package 指向 Level 小的 package。
-- 控制權：Role.executeAction 與 Role.settleEffect 的 note 寫出 `state.executeAction(this, skill, targets)`、`state.settle(this)`，回合流程由核心掌握。
+- 控制權：`Role.executeAction` 呼叫 `state.executeAction(this, skill, targets)`、`Role.settleEffect` 呼叫 `state.settle(this)`，回合流程由核心掌握。
 
-## 8. 本次異動
+## 8. 改動清單
 
 | 異動 | 種類 | 項目 | 原因 |
 |---|---|---|---|
-| 新增 | class | 全部 14 個 class | 首次設計，沒有現行架構可比對，01 與 04 不標示異動 |
+| 新增 | class | Skill、BasicAttack、WaterBall、Fireball | P1 策略模式 |
+| 新增 | class | Normal、Petrochemical、Poisoned、Cheerup | P2 狀態模式 |
+| 刪除 | class | StateType | P2：狀態種類由各 State 子類別表示 |
+| 修改 | 成員 | Role：`- skills : Skill[]`、建構子參數 `skills : Skill[]`、`+ executeAction(skill : Skill, targets : Role[]) : void` | P1 |
+| 新增 | 成員 | Role：`- state : State`、`+ enterState(state : State) : void`、`+ attackPower() : int` | P2 |
+| 修改 | 方法內容 | Main.main、Role.settleEffect | P1：建立技能物件並注入；P2：改為委派給 state |
+| 修改 | 成員 | State：`round` 改為 `#`；新增 `enterState`、`settle`、`executeAction`、`attackPower`；刪除 `type`、`countDown` | P2 |
+| 修改 | 成員 | Hero、AI：`+ selectAction(index : int) : Skill` | P1：技能由字串改為物件 |
+| 新增 | 關係 | Role o-- Skill；Skill <\|.. BasicAttack、WaterBall、Fireball | P1 |
+| 新增 | 關係 | State <\|-- Normal、Petrochemical、Poisoned、Cheerup | P2 |
+| 修改 | 關係 | Role *-- State → Role o-- State | P2：狀態由外部以 enterState 給入 |
 
-## 9. 契約缺口
+## 9. 重構步驟
 
-| operationId | 缺少的內容 | 需求依據 |
-|---|---|---|
-| 無契約 | 無 | 需求來源為對話中的需求描述，沒有契約可比對 |
+| # | Problem | 檔案 | 做什麼 | 結果 |
+|---|---|---|---|---|
+| 1 | P1 | `backend/src/skill/basic-attack.ts`、`backend/src/character/role.ts` | 封裝：普通攻擊分支的內容搬到 BasicAttack.perform，原分支改成呼叫它 | 已套用 |
+| 2 | P1 | `backend/src/skill/water-ball.ts`、`backend/src/character/role.ts` | 封裝：水球同上 | 已套用 |
+| 3 | P1 | `backend/src/skill/fireball.ts`、`backend/src/character/role.ts` | 封裝：火球同上 | 已套用 |
+| 4 | P1 | `backend/src/character/skill.ts`、`backend/src/skill/basic-attack.ts`、`backend/src/skill/water-ball.ts`、`backend/src/skill/fireball.ts` | 萃取：定義 Skill 介面，三個實作都符合它 | 已套用 |
+| 5 | P1 | `backend/src/character/role.ts`、`backend/src/character/hero.ts`、`backend/src/character/ai.ts`、`backend/src/main.ts`（範圍外：組裝處必須傳入技能物件） | 委派：Role 改收 Skill[]，selectAction 回傳 Skill，executeAction 改呼叫 skill.perform，刪除技能的 if-else | 已套用 |
+| 6 | P2 | `backend/src/character/state.ts`、`backend/src/character/states.ts`、`backend/src/character/role.ts` | 封裝：正常、石化、中毒、鼓舞各自成為一個 State 子類別，Role 的狀態分支改成呼叫對應的子類別 | 已套用 |
+| 7 | P2 | `backend/src/character/state.ts`、`backend/src/character/states.ts` | 萃取：四個子類別的操作聯集放進抽象的 State，共用行為成為預設實作 | 已套用 |
+| 8 | P2 | `backend/src/character/role.ts`、`backend/src/character/state.ts` | 委派：Role 加上 enterState，settleEffect 與 executeAction 委派給 state，刪除 StateType 與狀態的 if-else | 已套用 |
 
-## 10. 需保存的狀態
-
-| 狀態 | 型別與值域 | 需求依據 |
-|---|---|---|
-| Role.hp | int | 角色血量跨回合累計扣減，hp ≤ 0 即死亡 |
-| Role.mp | int | 施放技能扣 MP，下一回合能否施放取決於剩餘 MP |
-| Role.state | State：Normal／Petrochemical／Poisoned／Cheerup | 狀態決定下一回合的行動與傷害 |
-| State.round | int，0..3 | 非正常狀態持續 3 回合 |
-| AI.seed | int | 每次選擇後 seed 加一，下一次選擇依賴它 |
-
-## 11. 各 class 職責與方法行為
+## 10. 各 class 職責與方法行為
 
 ### 類別總覽
 
@@ -338,7 +346,7 @@ Role 承擔所有戰鬥行為；技能種類以 if-else 留在 `Role.executeActi
   for (target in targets) target.hp -= 50
   ```
 
-## 12. 組裝方式
+## 11. 組裝方式
 
 ```
 hero = new Hero(500, 200, 100, [new BasicAttack(), new WaterBall(), new Fireball()])

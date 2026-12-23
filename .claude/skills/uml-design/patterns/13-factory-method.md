@@ -109,7 +109,7 @@ ConcreteProductFactory ..> ConcreteProduct : <<create>>
 - 多組創建變動且產品之間**必須一致**（同一產品族）時，合併為抽象工廠（見 14）。
 
 ## 判斷訊號（推論，以實際需求驗證後修正）
-- 直觀版的方法 note 在迴圈或事件中寫「創建某種 X」，例如 `tunnel = 某種 Tunnel (client)`。
+- 現有程式的方法在迴圈或事件中「創建某種 X」，例如 `tunnel = 某種 Tunnel (client)`。
 - 建立時需要執行期才有的參數（例如 client），或每次事件都要建立新的實體。
 - 因此無法用建構子直接注入 Product 實體，只能注入「會建立 Product 的東西」。
 

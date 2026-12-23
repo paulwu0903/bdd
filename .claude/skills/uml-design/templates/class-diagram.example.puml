@@ -3,15 +3,39 @@ skinparam classAttributeIconSize 0
 skinparam noteBackgroundColor #FFCCCC
 
 package "battle" {
+  class Main {
+    + main() : void
+  }
   class RPG {
     - t1 : Role[]
     - t2 : Role[]
+    + <<create>> RPG(t1 : Role[], t2 : Role[])
     + start() : void
   }
+  note top of Main
+    程式入口（composition root）：建立角色並開始遊戲。
+  end note
+  note as Main_main
+    <code>
+    hero = new Hero(500, 200, 100, ["WaterBall", "Fireball"])
+    ai = new AI(300, 100, 80, ["Fireball"])
+    new RPG([hero], [ai]).start()
+    </code>
+  end note
+  Main::main .. Main_main
+  Main_main -[hidden]- Main
   note top of RPG
     遊戲主流程：兩軍輪流行動，直到其中一軍全滅。
     每回合依序結算狀態、選擇行動、執行行動。
   end note
+  note as RPG_RPG
+    <code>
+    this.t1 = t1
+    this.t2 = t2
+    </code>
+  end note
+  RPG::RPG .. RPG_RPG
+  RPG_RPG -[hidden]- RPG
   note as RPG_start
     <code>
     while (!isGameOver()) {
@@ -33,6 +57,7 @@ package "character" {
     - mp : int
     - str : int
     - skills : string[]
+    + <<create>> Role(hp : int, mp : int, str : int, skills : string[])
     + executeAction(action : string, targets : Role[]) : void
     + settleEffect() : void
     + isDead() : boolean
@@ -75,6 +100,13 @@ package "character" {
     角色可能處於的狀態種類。
     石化：無法行動；中毒：每回合扣 30 hp；鼓舞：攻擊額外造成 50 hp 傷害。
   end note
+  note as Role_Role
+    <code>
+    this.state = new State(type: Normal, round: 0)
+    </code>
+  end note
+  Role::Role .. Role_Role
+  Role_Role -[hidden]- Role
   note as Role_executeAction
     <code>
     if (action == BasicAttack) {
@@ -133,6 +165,7 @@ package "character" {
   Role_isDead -[hidden]- Role
 }
 
+Main ..> RPG : <<create>>
 RPG "1" o-- "0..*" Role : t1
 Role "1" *-- "1" State : state
 Role <|-- Hero

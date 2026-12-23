@@ -28,9 +28,12 @@ compatibility: Requires Python >=3.11 and uv
 
 ## Phase 4 -- 重構（refactor）
 1. DELEGATE 以跑範疇的指令執行，確認範疇全綠；有紅燈時停止，請使用者先執行 /bdd green。
-2. WRITE 依 `rules/重構-規範.md` 與已讀的 Step 實作規範整理範疇內 slice 涉及的 step、driver、fixture，以及本範疇 green 動到的產品碼，每次改動後重跑範疇保持全綠；需要改 feature 或 dsl.md 才能整理時，依已讀的上游缺口判準列入回報並交還 /dsl-refine，不自行修改。
-3. DELEGATE 以列出未使用 step 的指令找出未被該端任何 feature 使用的 step definition 並刪除，再以跑全套的指令確認該端全綠，範疇外尚未實作的 slice（未定義步驟或產品未實作）視為待定、不算失敗；範疇外既有功能的 Example 因本範疇規格刻意改變而失敗時，依已讀的上游缺口判準停止並交還上游，不刪改舊 feature、不從設定移除舊路徑。
-4. WRITE 向使用者回報重構的項目、刪除的 step，以及全套的結果。
+2. WRITE 依 `rules/重構-規範.md` 與已讀的 Step 實作規範整理範疇內 slice 涉及的 step、driver、fixture，以及本範疇 green 動到的產品碼，每次改動後重跑型別檢查與範疇保持全綠，動到其他 feature 也使用的 step 或共用檔時改跑全套；需要改 feature 或 dsl.md 才能整理時，依已讀的上游缺口判準列入回報並交還 /dsl-refine，不自行修改。
+3. DELEGATE 範疇的端點在 plan.md 系統介面盤點中的端點類型為 `後端端點`，且本範疇 green 有動到產品碼（取自 green 的回報，沒有回報時取 tasks.md 同一 Phase 的 green 與 refactor 任務列的產品檔，或範疇 slice 所打 operation 的產品檔）時，交給 uml-design 執行「判斷」，傳入 plan 目錄、範疇、這些產品檔與其中本範疇動到的 class 和方法（分不出來時取範疇 slice 會執行到的），取得「不套用」的理由，或「套用」的設計目錄與重構步驟；其他情況略過本步與第 4、5 步。
+4. WRITE 結論為套用時，先以跑全套的指令記下套用前的結果，再依已讀的重構規範照重構步驟逐步修改產品碼，每一步後重跑型別檢查與範疇，每套完一個 Problem 重跑全套，與套用前相比沒有新的失敗才做下一個；無法維持全綠的 Problem 整個撤回到套用前並記下原因。
+5. DELEGATE 結論為套用時，交給 uml-design 執行「核對」，傳入設計目錄、每個 Problem 的套用結果（已套用或已撤回與原因）與實際新增或修改的產品檔；回報有未完成的步驟時回到第 4 步補做，直到取得設計報告的最終狀態。
+6. DELEGATE 以列出未使用 step 的指令找出未被該端任何 feature 使用的 step definition 並刪除，再以跑全套的指令確認該端全綠，範疇外尚未實作的 slice（未定義步驟或產品未實作）視為待定、不算失敗；範疇外既有功能的 Example 因本範疇規格刻意改變而失敗時，依已讀的上游缺口判準停止並交還上游，不刪改舊 feature、不從設定移除舊路徑。
+7. WRITE 向使用者回報重構的項目、套用或撤回的設計模式與 design.md 路徑、不套用的理由、範疇產品檔以外新增或修改的檔案、刪除的 step，以及全套的結果。
 
 ## Phase 5 -- 對齊（realign）
 1. READ 讀取 plan 目錄的 truth-delta.md 中與範疇相關的列、impact-audit.md 的對應項目，以及 `git diff <Base>` 中範疇 Example 與其句型的改前、改後內容。
